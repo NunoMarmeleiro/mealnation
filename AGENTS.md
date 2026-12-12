@@ -19,7 +19,9 @@ Verified 2026-12-12 on macOS with Xcode 27.2, Docker and an iPhone 16 Pro simula
 | Local backend | `supabase start`, then `supabase functions serve api` |
 | New migration | `supabase migration new <name>` |
 
-`scripts/check.sh` is CI: the GitHub workflow and a Claude Code Stop hook run the same script. A missing prerequisite (Xcode selected with `xcode-select`, Docker running, the simulator in `IOS_SIMULATOR`) is a failure; report it and let the user fix the machine. The `db` area runs `supabase db reset`, which wipes the local database.
+`scripts/check.sh` is CI: the GitHub workflow (all areas, every PR), the git pre-commit hook (areas of the staged files) and a Claude Code Stop hook (areas of uncommitted changes) run the same script. Enable the pre-commit hook in a fresh clone with `git config core.hooksPath .githooks`; a Claude Code session sets it on start.
+
+Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `git commit --no-verify` are blocked (permission rules plus the `scripts/claude_guard_git.ts` hook); editing test files asks the user first. Work on a branch and open a PR. A missing prerequisite (Xcode selected with `xcode-select`, Docker running, the simulator in `IOS_SIMULATOR`) is a failure; report it and let the user fix the machine. The `db` area runs `supabase db reset`, which wipes the local database.
 
 ## Conventions
 

@@ -45,8 +45,10 @@ simulator_exists() { xcrun simctl list devices available | grep -qF "    $IOS_SI
 check_docs() {
   prereq "docs: deno installed" "brew install deno" has deno || return
   step "docs: markdown links" deno run --allow-read scripts/check_links.ts
-  step "docs: scripts/ fmt, lint, types" \
-    bash -c 'deno fmt --check scripts/ && deno lint scripts/ && deno check scripts/'
+  step "docs: scripts/ fmt, lint, types, tests" \
+    bash -c 'deno fmt --check scripts/ && deno lint scripts/ && deno check scripts/ && deno test scripts/'
+  step "docs: shell scripts parse" \
+    bash -c 'for f in scripts/*.sh .githooks/*; do bash -n "$f" || exit 1; done'
 }
 
 check_backend() {

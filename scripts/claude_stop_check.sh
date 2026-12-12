@@ -14,19 +14,7 @@ cat >/dev/null # hook input JSON on stdin is not needed
 changed=$(git status --porcelain -uall | cut -c4- | sed 's/.* -> //')
 [ -z "$changed" ] && exit 0
 
-areas=""
-add() { case " $areas " in *" $1 "*) ;; *) areas="$areas $1" ;; esac; }
-while IFS= read -r path; do
-  case $path in
-    .github/* | .claude/* | scripts/check.sh | scripts/claude_stop_check.sh)
-      add docs && add backend && add db && add ios
-      ;;
-    supabase/functions/* | contracts/*) add backend ;;
-    supabase/migrations/* | supabase/tests/* | supabase/seed.sql | supabase/config.jsonc) add db ;;
-    apps/ios/*) add ios ;;
-  esac
-  case $path in *.md | scripts/*) add docs ;; esac
-done <<<"$changed"
+areas=$(echo "$changed" | scripts/changed_areas.sh)
 [ -z "$areas" ] && exit 0
 
 tree_hash=$(
