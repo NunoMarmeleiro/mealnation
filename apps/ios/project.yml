@@ -1,0 +1,45 @@
+# XcodeGen spec. The .xcodeproj is generated: run `xcodegen generate` after editing this file
+# or adding/removing source files. See docs/adr/0003-xcodegen-and-spm-modules.md.
+name: MealNation
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  MealNationKit:
+    path: Packages/MealNationKit
+targets:
+  MealNation:
+    type: application
+    platform: iOS
+    sources: [MealNation]
+    dependencies:
+      - package: MealNationKit
+        product: Domain
+    info:
+      path: MealNation/Info.plist
+      properties:
+        CFBundleDisplayName: MealNation
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: MealNation uses the camera to scan barcodes, receipts and your fridge to update your stock.
+        SupabaseURL: $(SUPABASE_URL)
+        SupabasePublishableKey: $(SUPABASE_PUBLISHABLE_KEY)
+schemes:
+  MealNation:
+    build:
+      targets:
+        MealNation: all
+    test:
+      targets:
+        - package: MealNationKit/DomainTests

@@ -1,0 +1,20 @@
+{
+  "imports": {
+    "@supabase/functions-js": "jsr:@supabase/functions-js@^2",
+    "@supabase/server": "npm:@supabase/server@^1",
+    "hono": "npm:hono@^5",
+    "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",
+    "zod": "npm:zod@^4",
+    "ai": "npm:ai@^7",
+    "@ai-sdk/google": "npm:@ai-sdk/google@^4",
+    "@ai-sdk/anthropic": "npm:@ai-sdk/anthropic@^4",
+    "@ai-sdk/openai": "npm:@ai-sdk/openai@^4",
+    "@std/assert": "jsr:@std/assert@^1"
+  },
+  "tasks": {
+    "test": "deno test --allow-env --allow-sys=hostname",
+    "check": "deno fmt --check && deno lint && deno check index.ts scripts/ && deno test --allow-env --allow-sys=hostname",
+    "openapi": "deno run --allow-env --allow-write=../../../contracts scripts/export_openapi.ts"
+  },
+  "fmt": { "lineWidth": 100 }
+}
