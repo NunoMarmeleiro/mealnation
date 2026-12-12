@@ -1,5 +1,7 @@
 name: CI
 
+# Every job runs scripts/check.sh, the same command used locally and by the Claude Code Stop hook.
+
 on:
   pull_request:
   push:
@@ -12,20 +14,6 @@ on:
         default: false
 
 jobs:
-  backend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: supabase/functions/api
-    steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - run: deno task check
-      - name: Contract is up to date
-        run: deno task openapi && git diff --exit-code ../../../contracts/openapi.json
-
   docs:
     runs-on: ubuntu-latest
     steps:
@@ -33,20 +21,34 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno run --allow-read scripts/check_links.ts
+      - run: scripts/check.sh docs
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: scripts/check.sh backend
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: scripts/check.sh db
 
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: apps/ios
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
-      - run: xcodegen generate
-      - name: Test on the first available iPhone simulator
+      - name: Pick the first available iPhone simulator
         run: |
-          SIM=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
-          xcodebuild test -project MealNation.xcodeproj -scheme MealNation \
-            -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO
+          NAME=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].name')
+          echo "IOS_SIMULATOR=$NAME" >> "$GITHUB_ENV"
+      - run: scripts/check.sh ios

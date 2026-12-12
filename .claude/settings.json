@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/claude_stop_check.sh",
+            "timeout": 900,
+            "statusMessage": "Running scripts/check.sh on changed areas..."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -30,10 +30,11 @@ Next concrete step: write the first migration (`households`, `household_members`
 
 ## Known gaps and risks
 
-- iOS app build and Swift tests have not run yet: Xcode is not installed on the dev machine (Command Line Tools cannot run Swift Testing macros). `swift build` of `MealNationKit` and `xcodegen generate` succeed.
-- `supabase start` / `functions serve` not yet exercised (Docker Desktop must be running).
+- With only Command Line Tools selected, `swift test` fails on a cold build (`TestingMacros` plugin not found) and passes on a warm one. `scripts/check.sh ios` therefore requires Xcode selected with `xcode-select`.
+- The CI `db` job (Supabase CLI on ubuntu) and the script-based `ios` job have not run on GitHub yet.
 - Gemini free-tier limits and model names change; check https://ai.google.dev/gemini-api/docs/models when an AI call fails with 404 or 429.
 
 ## Done log
 
+- 2026-12-12: Single check command `scripts/check.sh` (docs, backend, db, ios) used by CI and a Claude Code Stop hook (`scripts/claude_stop_check.sh`); `deno task openapi:check` for contract drift; tests for the Edge Function entry point, `modelFor` provider wiring and `.env.example` coverage; pgTAP guard that every public table has RLS and a policy; AGENTS.md trimmed to commands, conventions, boundaries and definition of done.
 - 2026-12-12: M0. Stack chosen and recorded (ADR-0001…0014); architecture, feature specs F01–F10, AGENTS.md/CLAUDE.md; Edge Function `api` with `/health`, `/openapi.json`, AI model registry and tests (`deno task check` green); contract exported to `contracts/openapi.json`; XcodeGen project with 5-tab shell and `MealNationKit/Domain`; CI for backend, docs and opt-in iOS.

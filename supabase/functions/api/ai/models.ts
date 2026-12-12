@@ -42,6 +42,9 @@ export function modelIdFor(
 }
 
 /** The language model to pass to `generateText({ model, output: Output.object(...) })`. */
-export function modelFor(task: AiTask) {
-  return registry.languageModel(modelIdFor(task) as ModelId);
+export function modelFor(
+  task: AiTask,
+  getEnv: (key: string) => string | undefined = (key) => Deno.env.get(key),
+) {
+  return registry.languageModel(modelIdFor(task, getEnv) as ModelId);
 }
