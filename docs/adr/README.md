@@ -1,0 +1,20 @@
+# Architecture Decision Records
+
+Copy [0000-template.md](0000-template.md) for a new decision. Number sequentially and never reuse a number. To change a decision, write a new ADR and mark the old one `Superseded by`.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions as ADRs | Accepted |
+| [0002](0002-native-clients-swiftui-first.md) | Native clients: SwiftUI first, Kotlin/Compose later | Accepted |
+| [0003](0003-xcodegen-and-spm-modules.md) | XcodeGen project + local Swift package | Accepted |
+| [0004](0004-supabase-backend.md) | Supabase (free tier) as backend platform | Accepted |
+| [0005](0005-single-edge-function-api.md) | One Edge Function `api` with Hono | Accepted |
+| [0006](0006-provider-agnostic-ai.md) | Vercel AI SDK with per-task model config | Accepted |
+| [0007](0007-contract-first-openapi.md) | Contract-first API: Zod → OpenAPI → clients | Accepted |
+| [0008](0008-data-access-split.md) | Direct CRUD under RLS; workflows via the API | Accepted |
+| [0009](0009-stock-ledger.md) | Stock as an append-only movement ledger | Accepted |
+| [0010](0010-nutrition-data-sources.md) | USDA + Open Food Facts for nutrition | Accepted |
+| [0011](0011-stock-capture-review.md) | Barcode + LLM vision capture, always user-confirmed | Accepted |
+| [0012](0012-recipe-import-jsonld-first.md) | Recipe import: JSON-LD first, LLM fallback | Accepted |
+| [0013](0013-online-first-offline-cache.md) | Online-first with stock and shopping cache | Accepted |
+| [0014](0014-auth-email-otp.md) | Email OTP now, Sign in with Apple later | Accepted |

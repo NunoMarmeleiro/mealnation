@@ -1,0 +1,14 @@
+// Shared build settings. Defaults below are overridden by Secrets.xcconfig (gitignored).
+// Copy Secrets.example.xcconfig to Secrets.xcconfig and fill it in.
+
+BUNDLE_ID_PREFIX = com.example
+DEVELOPMENT_TEAM =
+SUPABASE_URL = http:/$()/127.0.0.1:54321
+SUPABASE_PUBLISHABLE_KEY =
+
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+PRODUCT_BUNDLE_IDENTIFIER = $(BUNDLE_ID_PREFIX).mealnation
+CODE_SIGN_STYLE = Automatic
+
+#include? "Secrets.xcconfig"

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Git pre-commit hook: runs scripts/check.sh on the areas the staged files touch, and blocks the
+# commit if any check fails. Enabled by `git config core.hooksPath .githooks` (the Claude Code
+# SessionStart hook sets it; run it once by hand otherwise).
+#
+# It checks the working tree, so unstaged edits in those areas are checked too; a warning says so.
+# The db area runs `supabase db reset`, which wipes the local database.
+set -uo pipefail
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+areas=$(git diff --cached --name-only --diff-filter=ACMRD | scripts/changed_areas.sh)
+[ -z "$areas" ] && exit 0
+
+if [ -n "$(git status --porcelain -uall | grep -v '^[MADRC] ')" ]; then
+  echo "pre-commit: warning: unstaged or untracked changes are present and are checked too." >&2
+fi
+
+echo "pre-commit: scripts/check.sh $areas"
+# shellcheck disable=SC2086 # areas is a space-separated word list
+if ! scripts/check.sh $areas; then
+  echo "pre-commit: checks failed; commit blocked. Fix them, then commit again." >&2
+  exit 1
+fi

@@ -1,0 +1,52 @@
+# AGENTS.md
+
+- **Every task**: read [docs/progress.md](docs/progress.md) first, then the feature spec in [docs/features/](docs/features/README.md) the task belongs to.
+- **Touching data, APIs or AI**: read [docs/architecture.md](docs/architecture.md).
+- **Replacing a library, platform or pattern**: read [docs/adr/](docs/adr/README.md). A new costly-to-reverse choice gets an ADR from `docs/adr/0000-template.md`.
+
+## Commands
+
+Verified 2026-12-12 on macOS with Xcode 27.2, Docker and an iPhone 16 Pro simulator.
+
+| What | Command (from repo root) |
+|---|---|
+| Every check: fmt, lint, types, tests, builds | `scripts/check.sh` |
+| One or more areas | `scripts/check.sh docs backend db ios` |
+| Fast backend loop | `cd supabase/functions/api && deno task check` |
+| Fast Swift loop | `cd apps/ios/Packages/MealNationKit && swift test` |
+| Regenerate the API contract after a route change | `cd supabase/functions/api && deno task openapi` |
+| Regenerate the Xcode project after editing `project.yml` or adding/removing app files | `cd apps/ios && xcodegen generate` |
+| Local backend | `supabase start`, then `supabase functions serve api` |
+| New migration | `supabase migration new <name>` |
+
+`scripts/check.sh` is CI: the GitHub workflow (all areas, every PR), the git pre-commit hook (areas of the staged files) and a Claude Code Stop hook (areas of uncommitted changes) run the same script. Enable the pre-commit hook in a fresh clone with `git config core.hooksPath .githooks`; a Claude Code session sets it on start.
+
+Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `git commit --no-verify` are blocked (permission rules plus the `scripts/claude_guard_git.ts` hook); editing test files asks the user first. Work on a branch and open a PR. A missing prerequisite (Xcode selected with `xcode-select`, Docker running, the simulator in `IOS_SIMULATOR`) is a failure; report it and let the user fix the machine. The `db` area runs `supabase db reset`, which wipes the local database.
+
+## Conventions
+
+- Stock changes only through rows inserted in `stock_movements` (the ledger); `stock_items.quantity` is derived from it.
+- Every table has RLS enabled with policies scoped to the caller's household. `supabase/tests/rls_test.sql` enforces this.
+- Units are canonical: g, ml, `unit`. Nutrients are per 100 g (or 100 ml). The server converts other units.
+- Swift enum raw values in `Domain` equal the Postgres enum labels; change both together.
+- AI output is parsed by a Zod schema and returned as a **proposal**. Data changes only through a separate confirm endpoint, after the user reviews it.
+- Feature code asks for a model by task (`modelFor("receipt")`). A new task goes in `AI_TASKS` and `supabase/functions/.env.example`.
+- Secrets live in `supabase/functions/.env` and `apps/ios/Config/Secrets.xcconfig` (gitignored). The app holds only the Supabase URL and publishable key.
+- Generated files are rebuilt by their command: `contracts/openapi.json`, `apps/ios/MealNation.xcodeproj`, `apps/ios/MealNation/Info.plist`.
+- Change behaviour freely: there are no users yet, so backward compatibility is not a constraint.
+
+## Module boundaries
+
+- **Postgres** is the source of truth. Shared logic (stock maths, nutrition, unit conversion, coverage, shopping suggestions) lives in SQL or the API so iOS and Android share it.
+- **Client → Postgres** (supabase-swift, under RLS) for single-table reads and writes. Atomic multi-table writes go through a Postgres function called by RPC.
+- **Client → `api` Edge Function** for anything that calls an LLM or external service, or orchestrates steps. Every route except `/api/health` and `/api/openapi.json` sits behind the auth middleware and uses the caller-scoped client. Any use of the admin client carries a comment saying why.
+- **`api` owns the contract**: routes are Zod-defined in `app.ts`; clients generate from `contracts/openapi.json`.
+- **iOS app target is a shell** (`MealNationApp`, `RootView`). All other Swift code lives in `MealNationKit`, one SPM target per concern. `Domain` depends on nothing.
+
+## Definition of done
+
+- The feature spec's acceptance criteria are met and ticked.
+- New behaviour has tests: Swift Testing in `MealNationKit`, `deno test` beside the code in `supabase/functions/api`, pgTAP in `supabase/tests/` for schema, RLS and stock maths.
+- `scripts/check.sh` is green for every area you touched.
+- `docs/progress.md` has a done-log line and the next step.
+- Your report lists what you verified, what you could not, and why.

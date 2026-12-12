@@ -1,0 +1,65 @@
+name: CI
+
+# Every job runs scripts/check.sh, the same command used locally, by the pre-commit hook and by the
+# Claude Code Stop hook. All four areas run on every PR; the `check` job is the one status to
+# require in branch protection. macOS runners are free while the repo is public (10x minutes if
+# it goes private).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: scripts/check.sh docs
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: scripts/check.sh backend
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: scripts/check.sh db
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Pick the first available iPhone simulator
+        run: |
+          NAME=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].name')
+          echo "IOS_SIMULATOR=$NAME" >> "$GITHUB_ENV"
+      - run: scripts/check.sh ios
+
+  check:
+    if: always()
+    needs: [docs, backend, db, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every area passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success")'
