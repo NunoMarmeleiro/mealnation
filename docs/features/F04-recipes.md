@@ -1,20 +1,23 @@
 # F04: Recipes
 
 - Status: Draft
-- Milestone: M3 (import), M8 (generate and discover)
-- Depends on: F02 (foods)
+- Milestone: M1 (manual create and edit), M3 (import), M9 (generate and discover)
+- Depends on: F01 (foods seed)
 
 ## Problem
-Users find recipes everywhere and lose them. Recipes must be in a structured form (foods + quantities) for coverage, deductions, shopping and nutrition to work.
+Users find recipes everywhere and lose them. The calendar is built from recipes, so they come first. They must be in a structured form (foods + quantities, servings, fridge and freezer shelf life) for prep sessions, coverage, deductions, shopping and nutrition to work.
 
 ## User stories
+- As a user, I create a recipe by hand: ingredients from the foods list, servings, steps, times, and how long it keeps in the fridge and freezer.
 - As a user, I share a recipe page from Safari or another app to MealNation and it is imported.
 - As a user, I paste a URL to import.
 - As a user, I edit an imported recipe (ingredients, servings, steps, times).
 - As a user, I ask for a recipe that uses what I have and fits my diet and time.
-- As a user, I filter my recipes by diet, time, protein per serving, and stock coverage.
+- As a user, I filter my recipes by diet, time, protein per serving, and (once stock is tracked) coverage.
 
 ## Acceptance criteria
+- [ ] Recipes can be created and edited by hand in M1, with ingredients picked from `foods` in canonical units.
+- [ ] A recipe stores optional fridge and freezer shelf life in days, used for batch eat-by dates (F06).
 - [ ] Import uses JSON-LD when present (no LLM call) and falls back to `recipe-extract` otherwise (ADR-0012).
 - [ ] Each ingredient is normalised to quantity + canonical unit + matched food; unmatched ones are flagged in the review.
 - [ ] The imported recipe is a proposal; saving requires confirmation.
@@ -26,10 +29,10 @@ Users find recipes everywhere and lose them. Recipes must be in a structured for
 `recipes`, `recipe_ingredients`, `recipe_steps`; view `recipe_nutrition`.
 
 ## API
-`POST /api/recipes/import` → proposal; `POST /api/recipes` (confirm); `POST /api/recipes/generate` (M8).
+`POST /api/recipes/import` → proposal; `POST /api/recipes` (confirm); `POST /api/recipes/generate` (M9). Manual recipes are direct writes through an RPC `save_recipe(payload)` (recipe + ingredients + steps atomically).
 
 ## AI usage
-`recipe-extract` (fallback import), `recipe-generate` (M8).
+`recipe-extract` (fallback import), `recipe-generate` (M9).
 
 ## Out of scope
 Public recipe sharing between households; video recipe import.

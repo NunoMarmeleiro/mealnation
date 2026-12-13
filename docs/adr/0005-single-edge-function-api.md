@@ -10,7 +10,7 @@ AI keys must never ship in the app, and logic must be shared by iOS and Android.
 ## Decision
 
 - One function, `supabase/functions/api`, serves every route under `/api/*`, routed by Hono through `@hono/zod-openapi`.
-- Code inside it is organised by feature folders (`stock/`, `recipes/`, `ai/`, ...), each with `*_test.ts` files run by `deno test`.
+- Code inside it is organised by feature folders (`plans/`, `recipes/`, `stock/`, `ai/`, ...), each with `*_test.ts` files run by `deno test`.
 - Auth: `verify_jwt` is off for the function; routes are gated in code with the `@supabase/server` Hono bridge (see architecture.md). Only `/api/health` and `/api/openapi.json` are public.
 - Dependencies use `npm:`/`jsr:` specifiers in `deno.json`, with major-version ranges. Deno's 24-hour minimum dependency age stays on.
 

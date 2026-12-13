@@ -1,18 +1,18 @@
 # F09: Nutrition tracking & targets
 
 - Status: Draft
-- Milestone: M7
-- Depends on: F01, F04, F07
+- Milestone: M8
+- Depends on: F01, F04, F05, F07
 
 ## Problem
 Gym-goers need kcal and protein without weighing everything, and vegans/vegetarians want to know they are not missing B12, iron, zinc, calcium, iodine, omega-3 or vitamin D. Logging must mostly happen automatically from cooking.
 
 ## User stories
-- As a user, eating a portion of a cooked meal logs its nutrients in one tap.
+- As a user, marking a planned meal as eaten (F05) logs its nutrients in one tap.
 - As a user, I log a quick extra (a banana, a protein shake) by search or barcode.
 - As a gym-goer, I see today's kcal and protein against my targets, and a weekly average.
 - As a vegan, I see a 7-day micronutrient view highlighting gaps, with food suggestions from my recipes and stock.
-- As a planner, I see each day's planned nutrition before I cook it.
+- As a planner, I see each day's planned nutrition on the calendar before I cook it.
 
 ## Acceptance criteria
 - [ ] Logging a cooked portion uses the cook event's actual ingredients (F07) divided by portions.

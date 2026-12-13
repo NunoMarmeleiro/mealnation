@@ -4,29 +4,31 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 ## Current focus
 
-**M1: Auth + schema + stock manager**: start with [F01](features/F01-onboarding-diet-profile.md) (auth, profile, household trigger), then [F02](features/F02-stock-manager.md).
+**M1: Auth + recipes + weekly meal-prep calendar**: start with [F01](features/F01-onboarding-diet-profile.md) (auth, profile, household trigger, foods seed), then manual recipes ([F04](features/F04-recipes.md)) and the week calendar with planned meals ([F05](features/F05-weekly-meal-prep-calendar.md)). The meal-prep calendar is the core; stock comes in M4 ([ADR-0015](adr/0015-meal-prep-core-batches.md)).
 
-Next concrete step: write the first migration (`households`, `household_members`, `profiles`, enums `stock_location` / `measure_unit` / `diet_type`, RLS helper `household_ids_for`) with SQL tests, then wire `supabase-swift` and email OTP sign-in in the app.
+Next concrete step: write the first migration (`households`, `household_members`, `profiles`, `foods`, `recipes`, `recipe_ingredients`, `planned_meals`; enums `diet_type`, `measure_unit`, `meal_slot`; RLS helper `household_ids_for`) with SQL tests, then wire `supabase-swift` and email OTP sign-in in the app.
 
 ## Milestones
 
 - [x] **M0 Foundations**: docs, ADRs, walking skeleton, CI
-- [ ] **M1** Auth + schema + stock manager with movement ledger (F01, F02)
+- [ ] **M1** Auth + recipes + weekly meal-prep calendar (F01, F04 manual, F05)
   - [ ] First migration + RLS + SQL tests
   - [ ] `supabase-swift` client, email OTP sign-in
   - [ ] `APIClient` target with `swift-openapi-generator` on `contracts/openapi.json`
   - [ ] Auth middleware on the `api` function (Hono bridge from `@supabase/server`)
-  - [ ] Stock list, add/adjust/move/waste/undo, use-soon and running-low sections
   - [ ] Seed of common foods
-- [ ] **M2** Barcode scan + Open Food Facts (F03, part)
+  - [ ] Manual recipe create/edit (`save_recipe` RPC)
+  - [ ] Week view: planned meals by day and slot, create/move/delete, mark eaten, copy week
+- [ ] **M2** Prep sessions and batches: cook events on the calendar, portions assigned to meals, fridge/freezer and eat-by (F06)
 - [ ] **M3** Recipe import via URL and share extension (F04)
-- [ ] **M4** "What can I make?" + cook & deduct with adjustments (F05 coverage, F07)
-- [ ] **M5** Meal plan + shopping list (F05, F08)
-- [ ] **M6** AI photo and receipt stock capture (F03)
-- [ ] **M7** Nutrition targets + dashboard (F09)
-- [ ] **M8** AI plan generation, recipe generation, prep sessions (F04, F05, F06)
-- [ ] **M9** Households and sharing (F10)
-- [ ] **M10** Android client (Kotlin + Compose)
+- [ ] **M4** Stock manager with movement ledger + barcode scan and Open Food Facts (F02, F03 part)
+- [ ] **M5** "What can I make?", week coverage + cook & deduct with adjustments (F11, F07)
+- [ ] **M6** Shopping list from the plan minus stock (F08)
+- [ ] **M7** AI photo and receipt stock capture (F03)
+- [ ] **M8** Nutrition targets + dashboard (F09)
+- [ ] **M9** AI plan generation, recipe generation, prep timeline (F04, F05, F06)
+- [ ] **M10** Households and sharing (F10)
+- [ ] **M11** Android client (Kotlin + Compose)
 
 ## Known gaps and risks
 
@@ -38,6 +40,7 @@ Next concrete step: write the first migration (`households`, `household_members`
 
 ## Done log
 
+- 2026-12-13: Re-prioritised the product: the weekly meal-prep calendar is the core, stock the second pillar (ADR-0015). Prepared portions are batches, not stock items. Feature specs F05 (weekly calendar) and F06 (prep sessions & batches) rewritten; "What can I make?" split into F11; milestones reordered (calendar M1, prep sessions M2, stock M4). App shell opens on a Plan tab with this week's days.
 - 2026-12-12: Guardrails as checks. Git pre-commit hook `.githooks/pre-commit` runs `scripts/check.sh` on the staged areas (`scripts/changed_areas.sh`, shared with the Stop hook). `.claude/settings.json` denies pushes to `main` and `--no-verify` commits (rules plus PreToolUse hook `scripts/claude_guard_git.ts`, tested), asks before editing test files, and sets `core.hooksPath` on session start. CI runs all four areas, iOS included, on every PR, and has a single `check` status job.
 
 - 2026-12-12: Single check command `scripts/check.sh` (docs, backend, db, ios) used by CI and a Claude Code Stop hook (`scripts/claude_stop_check.sh`); `deno task openapi:check` for contract drift; tests for the Edge Function entry point, `modelFor` provider wiring and `.env.example` coverage; pgTAP guard that every public table has RLS and a policy; AGENTS.md trimmed to commands, conventions, boundaries and definition of done.

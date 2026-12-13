@@ -1,7 +1,7 @@
 # F10: Households & sharing
 
 - Status: Draft
-- Milestone: M9
+- Milestone: M10
 - Depends on: F02, F08
 
 ## Problem
@@ -9,7 +9,7 @@ Couples and families share a fridge and a shopping list. Stock is only accurate 
 
 ## User stories
 - As a user, I invite someone to my household with a code or link.
-- As a member, I see and update the same stock, recipes, plan and shopping list.
+- As a member, I see and update the same week plan, prep sessions, recipes, stock and shopping list.
 - As a member, I see live updates to the shopping list while someone else is in the store.
 - As a member, I keep my own diet profile, targets and intake log.
 
