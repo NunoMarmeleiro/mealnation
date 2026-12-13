@@ -1,9 +1,13 @@
 # AGENTS.md
 
-- **Every task**: read [docs/progress.md](docs/progress.md) first, then the feature spec in [docs/features/](docs/features/README.md) the task belongs to.
-- **Naming anything in the domain**: use the terms in [GLOSSARY.md](GLOSSARY.md); never a word from its _Avoid_ lists.
-- **Touching data, APIs or AI**: read [docs/architecture.md](docs/architecture.md).
-- **Replacing a library, platform or pattern**: read [docs/adr/](docs/adr/README.md). A new costly-to-reverse choice gets an ADR from `docs/adr/0000-template.md`.
+## Docs: read before
+
+- **Starting a session** → [docs/progress.md](docs/progress.md), then the next open `ready-for-agent` issue whose blockers are closed, then its feature spec in [docs/features/](docs/features/README.md).
+- **Naming** anything in the domain (entity, table, column, endpoint, Swift type) → [GLOSSARY.md](GLOSSARY.md); never a word from its _Avoid_ lists.
+- **Touching data, APIs or AI** → [docs/architecture.md](docs/architecture.md).
+- **Changing an entity's states** (a planned meal eaten, a batch's portions, a proposal confirmed) → `docs/domain/<entity>-lifecycle.md`. The first change to an entity's states creates its file: states, allowed transitions, what each transition triggers.
+- **Changing architecture or a recorded decision** → [docs/adr/](docs/adr/README.md). A new costly-to-reverse choice gets an ADR from `docs/adr/0000-template.md` first.
+- **Ending a session** → [docs/progress.md](docs/progress.md): a done-log line and the next step.
 
 ## Commands
 
@@ -49,5 +53,4 @@ Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `
 - The feature spec's acceptance criteria are met and ticked.
 - New behaviour has tests: Swift Testing in `MealNationKit`, `deno test` beside the code in `supabase/functions/api`, pgTAP in `supabase/tests/` for schema, RLS and stock maths.
 - `scripts/check.sh` is green for every area you touched.
-- `docs/progress.md` has a done-log line and the next step.
 - Your report lists what you verified, what you could not, and why.
