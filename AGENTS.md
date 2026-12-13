@@ -1,6 +1,7 @@
 # AGENTS.md
 
 - **Every task**: read [docs/progress.md](docs/progress.md) first, then the feature spec in [docs/features/](docs/features/README.md) the task belongs to.
+- **Naming anything in the domain**: use the terms in [GLOSSARY.md](GLOSSARY.md); never a word from its _Avoid_ lists.
 - **Touching data, APIs or AI**: read [docs/architecture.md](docs/architecture.md).
 - **Replacing a library, platform or pattern**: read [docs/adr/](docs/adr/README.md). A new costly-to-reverse choice gets an ADR from `docs/adr/0000-template.md`.
 
