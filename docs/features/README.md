@@ -41,7 +41,7 @@ Who is blocked or slowed, and how this saves them time.
 - [ ] Observable, testable statement (one behaviour each).
 
 ## Data
-Tables, columns, enums, RLS notes (terms from docs/architecture.md glossary).
+Tables, columns, enums, RLS notes (terms from GLOSSARY.md at the repo root).
 
 ## API
 Endpoints / RPCs with request and response shape.
