@@ -1,7 +1,7 @@
 # F05: Weekly meal-prep calendar
 
 - Status: Draft
-- Milestone: M1 (calendar and planned meals), M9 (AI plan generation)
+- Milestone: M1 (calendar and planned meals cooked fresh from recipes), M2 (batch portions on planned meals, with F06), M9 (AI plan generation)
 - Depends on: F01, F04 (manual recipes)
 
 ## Problem
@@ -9,25 +9,37 @@ This is the core of MealNation. Deciding every day what to cook and eat takes ti
 
 ## User stories
 - As a user, the app opens on this week's calendar: each day shows its prep sessions (cook) and planned meals (eat) by slot.
-- As a user, I add a planned meal to a day and slot by picking a recipe and servings, or by picking portions from a batch I prepped (F06).
+- As a user, I add a planned meal to a day and slot by picking a recipe and portions, or by picking portions from a batch I prepped (F06, M2).
 - As a user, I move a planned meal to another day or slot, or delete it.
 - As a user, I see at a glance which slots of the week are still empty.
-- As a user, I mark a planned meal as eaten, which uses its portions from the batch.
+- As a user, I mark a planned meal as eaten, which uses its portions from the batch (M2).
 - As a user, I move between weeks and copy last week's plan as a starting point.
 - As a user, I ask the AI for a week plan (prep sessions + meals) that respects my diet, targets, cooking-time budget and, when tracked, my stock, and I edit it before accepting (M9).
 
 ## Acceptance criteria
-- [ ] The week view lists Monday to Sunday with fixed slots (breakfast, lunch, dinner, snack; enum `meal_slot`) and shows prep sessions on their days.
-- [ ] Planned meals can be created, moved and deleted; a planned meal has either a `batch_id` or a `recipe_id` (database check constraint, SQL test).
-- [ ] Assigning portions from a batch fails if it would exceed the batch's portions left (SQL test).
-- [ ] Marking a planned meal as eaten sets `eaten_at`; the batch's portions left drops accordingly (SQL test).
-- [ ] Copying a week duplicates its planned meals and prep sessions into the target week, without batch links (batches belong to the original cook).
+M1 (planned meals are cooked fresh from a recipe; batches arrive with F06 in M2):
+
+- [ ] The week view lists Monday to Sunday with fixed slots (breakfast, lunch, dinner, snack; enum `meal_slot`), with empty slots visible.
+- [ ] Planned meals can be created (recipe + portions), moved and deleted.
+- [ ] Marking a planned meal as eaten sets `eaten_at`.
+- [ ] Copying a week duplicates its planned meals into the target week, not marked eaten (SQL test).
 - [ ] The current week is cached for offline reading (ADR-0013).
 - [ ] RLS: members see and change only their household's plan (SQL test with two users).
+
+M2 (with F06):
+
+- [ ] The week view shows prep sessions on their days.
+- [ ] A planned meal has either a `batch_id` or a `recipe_id` (database check constraint, SQL test).
+- [ ] Assigning portions from a batch fails if it would exceed the batch's portions left (SQL test).
+- [ ] Marking a planned meal as eaten drops the batch's portions left accordingly (SQL test).
+- [ ] Copying a week also duplicates its prep sessions, without batch links (batches belong to the original cook).
+
+M9:
+
 - [ ] AI plan (M9) respects diet exclusions (zero violations in tests), daily time budget and targets within a tolerance, prefers stock when tracked, and is a proposal until accepted.
 
 ## Data
-`planned_meals` (`household_id`, `date`, `slot meal_slot`, `servings`, `recipe_id?`, `batch_id?`, `eaten_at?`); enum `meal_slot`. Batches and prep sessions are in F06.
+`planned_meals` (`household_id`, `date`, `slot meal_slot`, `portions`, `recipe_id?`, `batch_id?` (M2), `eaten_at?`); enum `meal_slot`. Batches and prep sessions are in F06.
 
 ## API
 Direct CRUD on `planned_meals` under RLS; RPC `copy_week(household_id, from_week, to_week)`; `POST /api/plans/generate` (M9).
