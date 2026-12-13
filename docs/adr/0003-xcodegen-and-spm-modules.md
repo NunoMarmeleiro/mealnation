@@ -10,7 +10,7 @@
 ## Decision
 
 - `apps/ios/project.yml` (XcodeGen) is the source of truth; `MealNation.xcodeproj` and `MealNation/Info.plist` are generated and gitignored.
-- The app target is only a shell (`MealNationApp`, `RootView`). Everything else lives in `apps/ios/Packages/MealNationKit`, with one SPM target per concern: `Domain` now, then `APIClient` and one module per feature (`StockFeature`, `RecipesFeature`, ...).
+- The app target is only a shell (`MealNationApp`, `RootView`). Everything else lives in `apps/ios/Packages/MealNationKit`, with one SPM target per concern: `Domain` now, then `APIClient` and one module per feature (`PlanFeature`, `RecipesFeature`, `StockFeature`, ...).
 - `MealNationKit` also declares macOS so `swift test` runs without a simulator.
 
 ## Consequences

@@ -1,7 +1,7 @@
 # F03: Camera stock capture
 
 - Status: Draft
-- Milestone: M2 (barcode), M6 (photo and receipt)
+- Milestone: M4 (barcode), M7 (photo and receipt)
 - Depends on: F02
 
 ## Problem

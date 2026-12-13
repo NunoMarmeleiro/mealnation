@@ -1,4 +1,4 @@
-/// Where a stock item is kept. Raw values match the Postgres enum `stock_location`.
+/// Where a stock item or a batch of prepared portions is kept. Raw values match the Postgres enum `stock_location`.
 public enum StockLocation: String, CaseIterable, Codable, Sendable {
   case pantry
   case fridge

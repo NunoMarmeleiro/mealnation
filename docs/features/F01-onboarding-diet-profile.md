@@ -5,13 +5,13 @@
 - Depends on: none
 
 ## Problem
-Plans, recipe filtering and nutrition targets all depend on who is eating and what they avoid. Onboarding must collect this in under two minutes.
+The week plan, prep sessions, recipe filtering and nutrition targets all depend on who is eating and what they avoid. Onboarding must collect this in under two minutes.
 
 ## User stories
 - As a new user, I sign in with my email and a 6-digit code, without a password.
 - As a vegan, I set my diet once so I never see recipes with animal products.
 - As a gym-goer, I pick a goal (cut, maintain, bulk) and get kcal and protein targets I can edit.
-- As a busy person, I set how many minutes per day I am willing to cook, and how many prep sessions per week.
+- As a meal prepper, I set how many prep sessions per week I do, on which days, and how many minutes per day I am willing to cook.
 
 ## Acceptance criteria
 - [ ] Email OTP sign-in works against local Supabase and in the simulator.
@@ -22,7 +22,7 @@ Plans, recipe filtering and nutrition targets all depend on who is eating and wh
 - [ ] RLS: a user can read and write only their own profile, diet profile and targets.
 
 ## Data
-`profiles`, `diet_profiles`, `nutrition_targets`, `households`, `household_members`; enum `diet_type`.
+`profiles`, `diet_profiles`, `nutrition_targets`, `households`, `household_members`; enum `diet_type`. M1 also seeds `foods` (a small common-foods set) for recipes.
 
 ## API
 Direct table access (ADR-0008). Target presets calculated in SQL function `suggest_nutrition_targets(...)`.

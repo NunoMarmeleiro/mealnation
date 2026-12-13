@@ -1,13 +1,14 @@
 # MealNation
 
-Prepare meals, manage your pantry, fridge and freezer stock, track nutrition: everything needed for a smooth week, in as little time as possible.
+Plan your week as meal prep: when you cook, what you cook, and which portions you eat when. Then keep the pantry, fridge and freezer in step with it, and track nutrition, in as little time as possible.
 
-- **Stock manager at the core**: pantry, fridge and freezer with expiry, low-stock and full history.
-- **Plan from what you have**: "What can I make?", weekly plans and batch-cooking prep sessions.
-- **Cook and deduct**: stock updates when you cook, and you correct what you actually used.
+- **Meal-prep calendar at the core**: a weekly calendar of prep sessions (cook) and meals (eat). Cook once, eat several times: each prep session makes batches of portions that fill the week's meals.
+- **Stock manager second**: pantry, fridge and freezer with expiry, low-stock and full history, so the plan knows which ingredients you have.
+- **Plan from what you have**: "What can I make?" and per-meal coverage once stock is tracked.
+- **Cook and deduct**: finishing a prep session updates stock, and you correct what you actually used.
 - **Shop only for what you choose**: suggestions from your plan minus your stock.
 - **Nutrition**: kcal and protein for gym goals; micronutrient gaps for vegans and vegetarians.
-- **AI for the tedious parts**: barcode, fridge-photo and receipt capture, recipe import, plan generation. You confirm every proposal.
+- **AI for the tedious parts**: barcode, fridge-photo and receipt capture, recipe import, plan and prep-timeline generation. You confirm every proposal.
 
 ## Stack
 

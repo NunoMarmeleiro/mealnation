@@ -16,5 +16,6 @@ Copy [0000-template.md](0000-template.md) for a new decision. Number sequentiall
 | [0010](0010-nutrition-data-sources.md) | USDA + Open Food Facts for nutrition | Accepted |
 | [0011](0011-stock-capture-review.md) | Barcode + LLM vision capture, always user-confirmed | Accepted |
 | [0012](0012-recipe-import-jsonld-first.md) | Recipe import: JSON-LD first, LLM fallback | Accepted |
-| [0013](0013-online-first-offline-cache.md) | Online-first with stock and shopping cache | Accepted |
+| [0013](0013-online-first-offline-cache.md) | Online-first with week plan, stock and shopping cache | Accepted |
+| [0015](0015-meal-prep-core-batches.md) | Meal-prep calendar at the core; prepared portions as batches | Accepted |
 | [0014](0014-auth-email-otp.md) | Email OTP now, Sign in with Apple later | Accepted |

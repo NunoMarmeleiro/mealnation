@@ -1,4 +1,4 @@
-# ADR-0013: Be online-first, with a local cache for stock and the shopping list
+# ADR-0013: Be online-first, with a local cache for the week plan, stock and the shopping list
 
 - Status: Accepted
 - Date: 2026-12-12
@@ -9,7 +9,7 @@ Supermarkets often have poor signal, and the shopping list must work there. Full
 
 ## Decision
 
-- The server is the source of truth. The app caches the stock list and the active shopping list in SwiftData for reading.
+- The server is the source of truth. The app caches the current week's calendar (prep sessions, planned meals, batches), the stock list and the active shopping list in SwiftData for reading.
 - Shopping check-offs made offline are queued locally and replayed on reconnect (they are idempotent `purchase` movements with a client-generated ID).
 - Every other write requires a connection and shows a clear error offline.
 

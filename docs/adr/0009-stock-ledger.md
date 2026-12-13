@@ -5,7 +5,7 @@
 
 ## Context
 
-The stock manager is the core of the product. Stock changes from many sources (purchases, cooking with user corrections, scans, waste, manual edits, moves between fridge and freezer). Users need to trust the numbers, undo mistakes and see where food went.
+The stock manager is the second pillar of the product, after the meal-prep calendar (ADR-0015). Stock changes from many sources (purchases, cooking with user corrections, scans, waste, manual edits, moves between fridge and freezer). Users need to trust the numbers, undo mistakes and see where food went.
 
 ## Decision
 
