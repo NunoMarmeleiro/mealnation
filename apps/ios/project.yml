@@ -24,6 +24,10 @@ targets:
     dependencies:
       - package: MealNationKit
         product: Domain
+      - package: MealNationKit
+        product: Session
+      - package: MealNationKit
+        product: SupabaseBackend
     info:
       path: MealNation/Info.plist
       properties:
@@ -43,3 +47,6 @@ schemes:
     test:
       targets:
         - package: MealNationKit/DomainTests
+        - package: MealNationKit/SessionTests
+        # Skipped unless SUPABASE_INTEGRATION=1; run it with `swift test` in the package.
+        - package: MealNationKit/SupabaseBackendTests

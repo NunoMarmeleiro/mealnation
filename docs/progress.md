@@ -6,14 +6,14 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 **M1: Auth + recipes + weekly meal-prep calendar**: start with [F01](features/F01-onboarding-diet-profile.md) (auth, profile, household trigger, foods seed), then manual recipes ([F04](features/F04-recipes.md)) and the week calendar with planned meals ([F05](features/F05-weekly-meal-prep-calendar.md)). The meal-prep calendar is the core; stock comes in M4 ([ADR-0015](adr/0015-meal-prep-core-batches.md)).
 
-Next concrete step: write the first migration (`households`, `household_members`, `profiles`, `foods`, `recipes`, `recipe_ingredients`, `planned_meals`; enums `diet_type`, `measure_unit`, `meal_slot`; RLS helper `household_ids_for`) with SQL tests, then wire `supabase-swift` and email OTP sign-in in the app.
+Next concrete step: #5 (authenticated API path and generated client), then #6 (common foods catalogue) and #7 (diet profile onboarding); each adds its own tables to the migrations with pgTAP tests. By hand: type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path.
 
 ## Milestones
 
 - [x] **M0 Foundations**: docs, ADRs, walking skeleton, CI
 - [ ] **M1** Auth + recipes + weekly meal-prep calendar (F01, F04 manual, F05)
-  - [ ] First migration + RLS + SQL tests
-  - [ ] `supabase-swift` client, email OTP sign-in
+  - [x] First migration + RLS + SQL tests (profiles, households, memberships; later tables arrive with their issues)
+  - [x] `supabase-swift` client, email OTP sign-in
   - [ ] `APIClient` target with `swift-openapi-generator` on `contracts/openapi.json`
   - [ ] Auth middleware on the `api` function (Hono bridge from `@supabase/server`)
   - [ ] Seed of common foods
@@ -32,6 +32,7 @@ Next concrete step: write the first migration (`households`, `household_members`
 
 ## Known gaps and risks
 
+- The end-to-end sign-in test (`SupabaseBackendTests`) runs only with `SUPABASE_INTEGRATION=1 swift test` against a running local stack; `scripts/check.sh` and CI skip it. The hosted project needs `enable_confirmations` on and the code email templates set in the dashboard.
 - With only Command Line Tools selected, `swift test` fails on a cold build (`TestingMacros` plugin not found) and passes on a warm one. `scripts/check.sh ios` therefore requires Xcode selected with `xcode-select`.
 - The CI `db` and `ios` jobs have not run on GitHub yet. `ios` now runs on every PR (free while the repo is public).
 - `main` has no GitHub branch protection yet, so a push from outside Claude Code (or `git push --no-verify` by hand) is not blocked server-side. Protect `main` and require the CI `check` job.
@@ -40,6 +41,7 @@ Next concrete step: write the first migration (`households`, `household_members`
 
 ## Done log
 
+- 2026-12-15: #4 sign-in with an email code and a household of one. First migration: `profiles` (nullable name), `households` (no name), `household_members` (`role`, `joined_at`); exactly one owner per household (unique partial index + deferred constraint trigger); trigger on `auth.users` creates profile, household and owner membership when the email is confirmed; `private.household_ids_for()` for RLS; pgTAP for trigger, owner rule and two-user RLS. Local auth now has `enable_confirmations: true` (otherwise GoTrue confirms the email at code request) and a code email template `supabase/templates/sign_in_code.html` (the default mail has only a link; the hosted project needs the same templates). App: MealNationKit targets `Session` (`SessionStore`, `SignInModel`, views; Swift Testing with a fake client) and `SupabaseBackend` (the only supabase-swift user; opt-in `SUPABASE_INTEGRATION=1 swift test` signs in end to end with the code from Mailpit). The deferred owner check must be security definer: the auth server commits as `supabase_auth_admin`, found by that end-to-end test.
 - 2026-12-15: Grilled #4 (sign-in and the household of one). Decided: profile, household and owner membership are created when the email is verified, not when a code is requested; profile name nullable, no household name yet; exactly one owner per household, `joined_at` on memberships. Deletes are soft with a 30-day grace period and per-user restore ([ADR-0016](adr/0016-soft-delete-with-grace-period.md)); user states in [domain/user-lifecycle.md](domain/user-lifecycle.md); account deletion is pre-release issue #18. Recipes now have an author and are seen by the author's households, not owned by the household (glossary, architecture, F04, #9 updated).
 - 2026-12-13: AGENTS.md opens with a "Docs: read before" map (trigger → doc). Tickets are the `ready-for-agent` GitHub issues; `docs/features/F*.md` stay as per-feature specs. New convention: an entity whose states change gets `docs/domain/<entity>-lifecycle.md` (states, allowed transitions, what each triggers), created by the first ticket that changes them (#12 creates `planned-meal-lifecycle.md`).
 - 2026-12-13: M1 broken into 11 tracer-bullet GitHub issues #4–#14 (label `ready-for-agent`, with blocked-by links); work the frontier, starting with #4 (sign-in and the household of one). F05's batch criteria moved to M2 (M1 planned meals are cooked fresh from a recipe) and its terms aligned with the glossary.
