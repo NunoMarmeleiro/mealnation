@@ -41,7 +41,7 @@ public final class SignInModel {
     isWorking = true
     defer { isWorking = false }
     do {
-      try await session.client.sendCode(to: email)
+      try await session.sendCode(to: email)
       codeSentTo = email
       errorMessage = nil
       step = .code
@@ -55,9 +55,8 @@ public final class SignInModel {
     isWorking = true
     defer { isWorking = false }
     do {
-      let userID = try await session.client.verify(email: email, code: code)
+      try await session.verify(email: email, code: code)
       errorMessage = nil
-      session.signedIn(userID: userID)
     } catch {
       errorMessage = "That code didn't work. Check it, or ask for a new one."
     }

@@ -19,8 +19,10 @@ public final class SupabaseSessionClient: SessionClient {
         auth: .init(storage: storage, emitLocalSessionAsInitialSession: true)))
   }
 
+  /// Reads the stored session without refreshing it, so a launch offline or with an expired
+  /// access token stays signed in; supabase-swift refreshes it once the server is reachable.
   public func restoredUserID() async -> UUID? {
-    try? await supabase.auth.session.user.id
+    supabase.auth.currentSession?.user.id
   }
 
   public func sendCode(to email: String) async throws {

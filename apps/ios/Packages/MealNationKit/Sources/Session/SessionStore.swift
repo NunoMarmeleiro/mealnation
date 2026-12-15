@@ -12,7 +12,7 @@ public final class SessionStore {
   }
 
   public private(set) var state: State = .restoring
-  let client: any SessionClient
+  private let client: any SessionClient
 
   public init(client: any SessionClient) {
     self.client = client
@@ -34,7 +34,14 @@ public final class SessionStore {
     state = .signedOut
   }
 
-  func signedIn(userID: UUID) {
+  /// Emails a 6-digit code to `email`.
+  func sendCode(to email: String) async throws {
+    try await client.sendCode(to: email)
+  }
+
+  /// Signs in with the code emailed to `email`. Throws, and stays signed out, if it is wrong.
+  func verify(email: String, code: String) async throws {
+    let userID = try await client.verify(email: email, code: code)
     state = .signedIn(userID: userID)
   }
 }

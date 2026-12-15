@@ -6,14 +6,14 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 **M1: Auth + recipes + weekly meal-prep calendar**: start with [F01](features/F01-onboarding-diet-profile.md) (auth, profile, household trigger, foods seed), then manual recipes ([F04](features/F04-recipes.md)) and the week calendar with planned meals ([F05](features/F05-weekly-meal-prep-calendar.md)). The meal-prep calendar is the core; stock comes in M4 ([ADR-0015](adr/0015-meal-prep-core-batches.md)).
 
-Next concrete step: #5 (authenticated API path and generated client), then #6 (common foods catalogue) and #7 (diet profile onboarding); each adds its own tables to the migrations with pgTAP tests. By hand: type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path.
+Next concrete step: #5 (authenticated API path and generated client), then #6 (common foods catalogue) and #7 (diet profile onboarding); each adds its own tables to the migrations with pgTAP tests. By hand: type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the M1 sign-in item.
 
 ## Milestones
 
 - [x] **M0 Foundations**: docs, ADRs, walking skeleton, CI
 - [ ] **M1** Auth + recipes + weekly meal-prep calendar (F01, F04 manual, F05)
   - [x] First migration + RLS + SQL tests (profiles, households, memberships; later tables arrive with their issues)
-  - [x] `supabase-swift` client, email OTP sign-in
+  - [ ] `supabase-swift` client, email OTP sign-in (done in #4 except the hand check: typing a code into the simulator)
   - [ ] `APIClient` target with `swift-openapi-generator` on `contracts/openapi.json`
   - [ ] Auth middleware on the `api` function (Hono bridge from `@supabase/server`)
   - [ ] Seed of common foods
@@ -41,6 +41,7 @@ Next concrete step: #5 (authenticated API path and generated client), then #6 (c
 
 ## Done log
 
+- 2026-12-15: #4 review fixes. Deleting the auth user of a household of one now works (Studio, admin API, #18's purge): a trigger deletes a household when its last membership goes, and the owner check skips deleted households; a shared household losing its owner still fails until #18 hands over ownership. The app restores the stored session without refreshing it, so an offline launch stays signed in. F01's OTP criterion and the M1 sign-in item are unticked until the simulator hand check is done. `SignInModel` sends and verifies through `SessionStore`; `SignOutButton` has its own file.
 - 2026-12-15: #4 sign-in with an email code and a household of one. First migration: `profiles` (nullable name), `households` (no name), `household_members` (`role`, `joined_at`); exactly one owner per household (unique partial index + deferred constraint trigger); trigger on `auth.users` creates profile, household and owner membership when the email is confirmed; `private.household_ids_for()` for RLS; pgTAP for trigger, owner rule and two-user RLS. Local auth now has `enable_confirmations: true` (otherwise GoTrue confirms the email at code request) and a code email template `supabase/templates/sign_in_code.html` (the default mail has only a link; the hosted project needs the same templates). App: MealNationKit targets `Session` (`SessionStore`, `SignInModel`, views; Swift Testing with a fake client) and `SupabaseBackend` (the only supabase-swift user; opt-in `SUPABASE_INTEGRATION=1 swift test` signs in end to end with the code from Mailpit). The deferred owner check must be security definer: the auth server commits as `supabase_auth_admin`, found by that end-to-end test.
 - 2026-12-15: Grilled #4 (sign-in and the household of one). Decided: profile, household and owner membership are created when the email is verified, not when a code is requested; profile name nullable, no household name yet; exactly one owner per household, `joined_at` on memberships. Deletes are soft with a 30-day grace period and per-user restore ([ADR-0016](adr/0016-soft-delete-with-grace-period.md)); user states in [domain/user-lifecycle.md](domain/user-lifecycle.md); account deletion is pre-release issue #18. Recipes now have an author and are seen by the author's households, not owned by the household (glossary, architecture, F04, #9 updated).
 - 2026-12-13: AGENTS.md opens with a "Docs: read before" map (trigger → doc). Tickets are the `ready-for-agent` GitHub issues; `docs/features/F*.md` stay as per-feature specs. New convention: an entity whose states change gets `docs/domain/<entity>-lifecycle.md` (states, allowed transitions, what each triggers), created by the first ticket that changes them (#12 creates `planned-meal-lifecycle.md`).

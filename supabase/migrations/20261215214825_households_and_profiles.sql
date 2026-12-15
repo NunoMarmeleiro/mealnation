@@ -1,5 +1,5 @@
 -- Users, profiles and households (F01, ADR-0014). States and transitions:
--- docs/domain/user-lifecycle.md. Soft-delete markers come with account deletion (ADR-0016, #18).
+-- docs/domain/user-lifecycle.md. Soft-delete markers come with deleting a user (ADR-0016, #18).
 
 -- Profiles ------------------------------------------------------------------------------------
 
@@ -36,7 +36,10 @@ create unique index household_members_one_owner_idx on public.household_members 
 where role = 'owner';
 
 -- At least one: checked at commit, so a household and its owner can be inserted in either order.
--- A deleted household is not checked (its memberships cascade away with it).
+-- A deleted household is not checked (its memberships cascade away with it), so deleting the user
+-- of a household of one passes: the household goes with its last member (below). A shared
+-- household whose owner is deleted still fails here: handing over ownership first comes with
+-- deleting a user (#18).
 -- security definer: the check also runs at commit of the auth server's confirming transaction,
 -- whose role (supabase_auth_admin) cannot read public tables.
 create function public.check_household_has_owner()
@@ -79,6 +82,30 @@ create constraint trigger household_keeps_owner
 after update or delete on public.household_members
 deferrable initially deferred
 for each row execute function public.check_household_has_owner();
+
+-- A household is never empty (GLOSSARY.md: Household): when its last member goes, it goes too.
+-- Deleting an auth user cascades through the profile to the membership and on to here.
+-- security definer: the cascade runs as whoever deletes the auth user (the auth admin role in
+-- Studio or the admin API), which cannot delete from public tables.
+create function public.delete_household_without_members()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.households h
+  where h.id = old.household_id
+    and not exists (select 1 from public.household_members m where m.household_id = old.household_id);
+  return null;
+end;
+$$;
+
+revoke execute on function public.delete_household_without_members() from public, anon, authenticated;
+
+create trigger household_goes_with_last_member
+after delete on public.household_members
+for each row execute function public.delete_household_without_members();
 
 -- Unverified → Active -------------------------------------------------------------------------
 
