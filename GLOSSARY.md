@@ -6,21 +6,47 @@ A weekly meal-prep planner: a household plans when it cooks and when it eats, co
 
 ### People and households
 
+**User**:
+A person who signs in with their email. Has exactly one profile and is a member of one or more households.
+_Avoid_: account, customer, person (in code and docs)
+
 **Household**:
-The group that shares one week plan, recipes, stock and shopping list. Every user belongs to at least one; a solo user has a household of one.
+The group that shares one week plan, stock and shopping list, and sees its members' recipes. Every user belongs to at least one; a solo user has a household of one. A household is never empty: when its last member goes, the household goes too.
 _Avoid_: family, group, team, account
 
 **Member**:
 A user who belongs to a household, either as its owner or as an ordinary member.
 _Avoid_: participant, housemate
 
+**Owner**:
+The one member who holds final say over a household. Every household has exactly one; the user who creates a household is its owner. When the owner leaves, the longest-standing member becomes owner.
+_Avoid_: admin, creator, head
+
 **Invite**:
 A time-limited code or link that lets someone join a household.
 _Avoid_: invitation link, join code
 
 **Profile**:
-One person's own settings: name, diet profile and nutrition targets. It stays personal even inside a shared household.
+One user's personal settings, starting with a name (which may be empty). It exists from the first sign-in and has the user's diet profile and nutrition targets. It stays personal even inside a shared household.
 _Avoid_: account, user settings
+
+**Pending deletion**:
+A user who has asked to be deleted and is within the grace period. They have already left their households; signing in offers to restore their profile, and when the grace period ends everything personal is gone for good.
+_Avoid_: deactivated, soft-deleted, closed
+
+### Deleting and restoring
+
+**Grace period**:
+How long something deleted can still be restored before it is gone for good.
+_Avoid_: retention period, trash window
+
+**Recently deleted**:
+What one user deleted within the grace period. Only that user can restore it.
+_Avoid_: trash, bin, archive
+
+**Restore**:
+Bringing back something deleted, within its grace period, as it was.
+_Avoid_: undelete, recover, undo
 
 ### Diet and nutrition
 
@@ -79,8 +105,12 @@ One of the three units all quantities are kept in: grams, millilitres or whole u
 _Avoid_: base unit, standard unit
 
 **Recipe**:
-How to cook a dish: ingredients, steps, times, the number of portions it yields, and how long it keeps in the fridge and freezer.
+How to cook a dish: ingredients, steps, times, the number of portions it yields, and how long it keeps in the fridge and freezer. Written by an author, seen by the members of the author's households, and kept when the author is deleted.
 _Avoid_: dish, meal
+
+**Author**:
+The user who wrote or imported a recipe. Once that user is deleted, the recipe shows its author as a deleted user.
+_Avoid_: owner (that is for households), creator, chef
 
 **Ingredient**:
 One line of a recipe: a food with a quantity.

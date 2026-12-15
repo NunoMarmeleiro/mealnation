@@ -34,3 +34,5 @@ Multiple households per user in the UI (the data model allows it).
 
 ## Open questions
 - Per-member portions in shared meals (e.g. gym-goer eats 1.5 portions)?
+- When an author leaves a shared household, what happens to the remaining members' access to their recipes already in the week plan (keep access, lose it, or copy)?
+- Admins: a role between owner and member for managing members; ownership passes to the first admin added when the owner leaves ([user-lifecycle](../domain/user-lifecycle.md)).
