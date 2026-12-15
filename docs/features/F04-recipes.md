@@ -37,5 +37,8 @@ Users find recipes everywhere and lose them. The calendar is built from recipes,
 ## Out of scope
 Public recipe sharing between households; video recipe import.
 
+## Ownership
+A recipe has an author (the user who wrote or imported it) and is seen by the members of the author's households. Only the author edits or deletes it; other members plan and cook with it. It survives the author's deletion, shown as by a deleted user. Publishing recipes beyond the household is a possible future social feature.
+
 ## Open questions
 - Which JSON-LD parsing library for Deno? (retrieve options at implementation time)

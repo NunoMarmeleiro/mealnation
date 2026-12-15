@@ -75,7 +75,7 @@ erDiagram
   profiles ||--|| diet_profiles : has
   profiles ||--|| nutrition_targets : has
   foods ||--o{ products : "branded as"
-  households ||--o{ recipes : owns
+  profiles ||--o{ recipes : authors
   recipes ||--o{ recipe_ingredients : lists
   foods ||--o{ recipe_ingredients : uses
   households ||--o{ prep_sessions : schedules
@@ -97,6 +97,8 @@ erDiagram
 Conventions:
 
 - Every household-owned table has `household_id` and an RLS policy `household_id in (select household_ids_for(auth.uid()))`.
+- Recipes are not household-owned: a recipe has an author (`author_id`, set null when the author is purged) and is visible to members of the author's households. Only the author edits or deletes it.
+- Deletes are soft with a 30-day grace period, restorable only by the user who deleted ([ADR-0016](adr/0016-soft-delete-with-grace-period.md)); RLS and views hide deleted rows.
 - Quantities are `numeric` in canonical units (`measure_unit` enum: `g`, `ml`, `unit`). Nutrients are stored per 100 g (or 100 ml) in a `jsonb` keyed by nutrient code, plus real columns for kcal and macros for fast sums.
 - `stock_items.quantity` is maintained by a trigger on `stock_movements` insert ([ADR-0009](adr/0009-stock-ledger.md)). Clients insert movements through `record_stock_movement(...)`; they never update quantity directly.
 - A batch's portions left is derived (portions cooked − portions of its planned meals marked eaten), never stored by clients.

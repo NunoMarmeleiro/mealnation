@@ -19,3 +19,4 @@ Copy [0000-template.md](0000-template.md) for a new decision. Number sequentiall
 | [0013](0013-online-first-offline-cache.md) | Online-first with week plan, stock and shopping cache | Accepted |
 | [0015](0015-meal-prep-core-batches.md) | Meal-prep calendar at the core; prepared portions as batches | Accepted |
 | [0014](0014-auth-email-otp.md) | Email OTP now, Sign in with Apple later | Accepted |
+| [0016](0016-soft-delete-with-grace-period.md) | Soft delete with a 30-day grace period and per-user restore | Accepted |
