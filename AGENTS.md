@@ -54,3 +54,17 @@ Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `
 - New behaviour has tests: Swift Testing in `MealNationKit`, `deno test` beside the code in `supabase/functions/api`, pgTAP in `supabase/tests/` for schema, RLS and stock maths.
 - `scripts/check.sh` is green for every area you touched.
 - Your report lists what you verified, what you could not, and why.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on this repo, worked with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
