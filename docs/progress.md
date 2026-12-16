@@ -6,13 +6,13 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 **M1: Auth + recipes + weekly meal-prep calendar**: start with [F01](features/F01-onboarding-diet-profile.md) (auth, profile, household trigger, foods seed), then manual recipes ([F04](features/F04-recipes.md)) and the week calendar with planned meals ([F05](features/F05-weekly-meal-prep-calendar.md)). The meal-prep calendar is the core; stock comes in M4 ([ADR-0015](adr/0015-meal-prep-core-batches.md)).
 
-Next concrete step: write the first migration (`households`, `household_members`, `profiles`, `foods`, `recipes`, `recipe_ingredients`, `planned_meals`; enums `diet_type`, `measure_unit`, `meal_slot`; RLS helper `household_ids_for`) with SQL tests, then wire `supabase-swift` and email OTP sign-in in the app.
+Next concrete step: finish #4 in the app: the `Session` target (#4b), then `supabase-swift` and email OTP sign-in (#4c).
 
 ## Milestones
 
 - [x] **M0 Foundations**: docs, ADRs, walking skeleton, CI
 - [ ] **M1** Auth + recipes + weekly meal-prep calendar (F01, F04 manual, F05)
-  - [ ] First migration + RLS + SQL tests
+  - [x] First migration + RLS + SQL tests (profiles, households, memberships; later tables arrive with their issues)
   - [ ] `supabase-swift` client, email OTP sign-in
   - [ ] `APIClient` target with `swift-openapi-generator` on `contracts/openapi.json`
   - [ ] Auth middleware on the `api` function (Hono bridge from `@supabase/server`)
@@ -40,6 +40,7 @@ Next concrete step: write the first migration (`households`, `household_members`
 
 ## Done log
 
+- 2026-12-15: #4a household schema. First migration: `profiles` (nullable name), `households` (no name), `household_members` (`role`, `joined_at`); exactly one owner per household (unique partial index + deferred constraint trigger, security definer because the auth server commits as `supabase_auth_admin`); a household is deleted with its last membership; trigger on `auth.users` creates profile, household and owner membership when the email is confirmed; `private.household_ids_for()` for RLS; pgTAP for trigger, owner rule, deletion and two-user RLS. Local auth has `enable_confirmations: true` and the code email template `supabase/templates/sign_in_code.html`; the hosted project needs both.
 - 2026-12-15: Grilled #4 (sign-in and the household of one). Decided: profile, household and owner membership are created when the email is verified, not when a code is requested; profile name nullable, no household name yet; exactly one owner per household, `joined_at` on memberships. Deletes are soft with a 30-day grace period and per-user restore ([ADR-0016](adr/0016-soft-delete-with-grace-period.md)); user states in [domain/user-lifecycle.md](domain/user-lifecycle.md); account deletion is pre-release issue #18. Recipes now have an author and are seen by the author's households, not owned by the household (glossary, architecture, F04, #9 updated).
 - 2026-12-13: AGENTS.md opens with a "Docs: read before" map (trigger → doc). Tickets are the `ready-for-agent` GitHub issues; `docs/features/F*.md` stay as per-feature specs. New convention: an entity whose states change gets `docs/domain/<entity>-lifecycle.md` (states, allowed transitions, what each triggers), created by the first ticket that changes them (#12 creates `planned-meal-lifecycle.md`).
 - 2026-12-13: M1 broken into 11 tracer-bullet GitHub issues #4–#14 (label `ready-for-agent`, with blocked-by links); work the frontier, starting with #4 (sign-in and the household of one). F05's batch criteria moved to M2 (M1 planned meals are cooked fresh from a recipe) and its terms aligned with the glossary.
