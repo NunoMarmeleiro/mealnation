@@ -1,8 +1,9 @@
 name: CI
 
 # Every job runs scripts/check.sh, the same command used locally, by the pre-commit hook and by the
-# Claude Code Stop hook. All four areas run on every PR; the `check` job is the one status to
-# require in branch protection. macOS runners are free while the repo is public (10x minutes if
+# Claude Code Stop hook. On a PR, `ios` runs only when a file it depends on changed (macOS runners
+# are scarce); every other area, and every push to main, runs everything. The `check` job is the
+# one status to require in branch protection. macOS runners are free while the repo is public (10x minutes if
 # it goes private).
 
 on:
@@ -16,6 +17,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Decides whether `ios` runs. Its list of paths is everything the iOS check depends on.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.diff.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ] ||
+            git diff --name-only "$BASE...HEAD" |
+            grep -qE '^(apps/ios/|contracts/|scripts/check\.sh$|\.github/workflows/)'; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ios=false" >> "$GITHUB_OUTPUT"
+          fi
+
   docs:
     runs-on: ubuntu-latest
     steps:
@@ -44,6 +67,8 @@ jobs:
       - run: scripts/check.sh db
 
   ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
     # A real run takes 2-4 minutes; fail a hung build early instead of at GitHub's 6-hour default.
     timeout-minutes: 20
@@ -58,10 +83,13 @@ jobs:
 
   check:
     if: always()
-    needs: [docs, backend, db, ios]
+    # `changes` is listed so that if it fails, `ios` being skipped cannot pass.
+    needs: [changes, docs, backend, db, ios]
     runs-on: ubuntu-latest
     steps:
-      - name: Every area passed
+      # Skipped only happens when `changes` said no iOS file changed; failed, cancelled or timed out
+      # never count as a pass.
+      - name: Every area passed or was not needed
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success")'
+        run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")'
