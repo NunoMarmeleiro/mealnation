@@ -43,3 +43,4 @@ schemes:
     test:
       targets:
         - package: MealNationKit/DomainTests
+        - package: MealNationKit/SessionTests
