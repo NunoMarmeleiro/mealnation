@@ -8,12 +8,21 @@ let package = Package(
   products: [
     .library(name: "Domain", targets: ["Domain"]),
     .library(name: "Session", targets: ["Session"]),
+    .library(name: "SupabaseBackend", targets: ["SupabaseBackend"]),
+  ],
+  dependencies: [
+    .package(url: "https://github.com/supabase/supabase-swift.git", from: "2.55.8")
   ],
   targets: [
     .target(name: "Domain"),
     // Sign-in state and screens. Talks to auth only through the `SessionClient` protocol.
     .target(name: "Session"),
+    // The only target that knows supabase-swift.
+    .target(
+      name: "SupabaseBackend",
+      dependencies: ["Session", .product(name: "Supabase", package: "supabase-swift")]),
     .testTarget(name: "DomainTests", dependencies: ["Domain"]),
     .testTarget(name: "SessionTests", dependencies: ["Session"]),
+    .testTarget(name: "SupabaseBackendTests", dependencies: ["SupabaseBackend"]),
   ]
 )

@@ -1,9 +1,29 @@
 import Domain
+import Session
 import SwiftUI
 
-/// App shell. Plan comes first because the weekly meal-prep calendar is the core of the product;
-/// stock is the second pillar (ADR-0015).
+/// App shell: sign-in until there is a session, then the tabs.
 struct RootView: View {
+  let session: SessionStore
+
+  var body: some View {
+    switch session.state {
+    case .restoring:
+      ProgressView()
+        .task { await session.restore() }
+    case .signedOut:
+      SignInView(session: session)
+    case .signedIn:
+      Tabs(session: session)
+    }
+  }
+}
+
+/// Plan comes first because the weekly meal-prep calendar is the core of the product; stock is the
+/// second pillar (ADR-0015).
+private struct Tabs: View {
+  let session: SessionStore
+
   var body: some View {
     TabView {
       Tab("Plan", systemImage: "calendar") {
@@ -27,7 +47,10 @@ struct RootView: View {
         Placeholder(title: "Nutrition", systemImage: "chart.bar", milestone: "M8")
       }
       Tab("Settings", systemImage: "gearshape") {
-        Placeholder(title: "Settings", systemImage: "gearshape", milestone: "M1")
+        NavigationStack {
+          List { SignOutButton(session: session) }
+            .navigationTitle("Settings")
+        }
       }
     }
   }
@@ -63,8 +86,4 @@ private struct Placeholder: View {
     ContentUnavailableView(
       title, systemImage: systemImage, description: Text("Coming in \(milestone)"))
   }
-}
-
-#Preview {
-  RootView()
 }
