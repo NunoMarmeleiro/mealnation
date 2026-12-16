@@ -3,9 +3,8 @@ import Supabase
 import SupabaseBackend
 import Testing
 
-/// The real sign-in against local Supabase: the code is read from the local mail inbox (Mailpit).
-/// Needs `supabase start`; runs only with SUPABASE_INTEGRATION=1, for example:
-/// `SUPABASE_INTEGRATION=1 swift test --filter SupabaseBackendTests`.
+/// The real sign-in against local Supabase, with the code read from Mailpit. Needs `supabase start`;
+/// run with `SUPABASE_INTEGRATION=1 swift test --filter SupabaseBackendTests`.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["SUPABASE_INTEGRATION"] == "1"))
 struct SignInFlowTests {
   static let config = SupabaseConfig(
