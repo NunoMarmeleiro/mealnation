@@ -14,7 +14,7 @@ The week plan, prep sessions, recipe filtering and nutrition targets all depend 
 - As a meal prepper, I set how many prep sessions per week I do, on which days, and how many minutes per day I am willing to cook.
 
 ## Acceptance criteria
-- [ ] Email OTP sign-in works against local Supabase and in the simulator.
+- [ ] Email OTP sign-in works against local Supabase and in the simulator. (#4: the Swift client signs in with the code read from Mailpit; the simulator app opens on sign-in. Typing the code into the simulator by hand is still unverified; tick this once it is.)
 - [x] First sign-in creates a profile and a household of one (database trigger), when the email is confirmed; requesting a code creates nothing.
 - [ ] Diet profile stores `diet_type`, allergies, excluded foods, cooking minutes per day, prep sessions per week.
 - [ ] Nutrition targets are prefilled from a goal preset and body data (weight, height, age, sex, activity) and are editable.
