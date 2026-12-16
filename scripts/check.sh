@@ -46,18 +46,22 @@ check_docs() {
   prereq "docs: deno installed" "brew install deno" has deno || return
   step "docs: markdown links" deno run --allow-read scripts/check_links.ts
   step "docs: scripts/ fmt, lint, types, tests" \
-    bash -c 'deno fmt --check scripts/ && deno lint scripts/ && deno check scripts/ && deno test scripts/'
+    bash -c 'deno fmt --check scripts/ && deno lint scripts/ && deno check scripts/ &&
+      deno test --allow-run=scripts/check_comments.sh,git --allow-read --allow-write scripts/'
   step "docs: shell scripts parse" \
     bash -c 'for f in scripts/*.sh .githooks/*; do bash -n "$f" || exit 1; done'
+  step "docs: comment length" scripts/check_comments.sh scripts .githooks .github
 }
 
 check_backend() {
+  step "backend: comment length" scripts/check_comments.sh supabase/functions
   prereq "backend: deno installed" "brew install deno" has deno || return
   step "backend: fmt, lint, types, tests, contract" \
     bash -c 'cd supabase/functions/api && deno task check'
 }
 
 check_db() {
+  step "db: comment length" scripts/check_comments.sh supabase/migrations supabase/tests supabase/seed.sql
   prereq "db: supabase CLI installed" "brew install supabase/tap/supabase" has supabase || return
   prereq "db: Docker running" "start Docker Desktop" docker info || return
   if ! supabase status >/dev/null 2>&1; then
@@ -77,6 +81,7 @@ check_ios() {
       xcrun simctl list devices available 2>/dev/null | grep -o 'iPhone[^(]*' | sed 's/ *$//' |
         sort -u | paste -sd, -
     )" simulator_exists || return
+  step "ios: comment length" scripts/check_comments.sh apps/ios
   step "ios: swift format" swift format lint --strict -r apps/ios/MealNation apps/ios/Packages
   step "ios: xcodegen" bash -c 'cd apps/ios && xcodegen generate --quiet'
   step "ios: build app + tests on $IOS_SIMULATOR" \

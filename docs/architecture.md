@@ -97,6 +97,7 @@ erDiagram
 Conventions:
 
 - Every household-owned table has `household_id` and an RLS policy `household_id in (select private.household_ids_for((select auth.uid())))`. Policy helpers live in the `private` schema, which the Data API does not expose.
+- Trigger functions that write or read public tables are `security definer` with `set search_path = ''`. They also run as roles that cannot touch public tables: the auth server confirms an email as `supabase_auth_admin`, and Studio or the admin API deletes an auth user as the auth admin role.
 - Recipes are not household-owned: a recipe has an author (`author_id`, set null when the author is purged) and is visible to members of the author's households. Only the author edits or deletes it.
 - Deletes are soft with a 30-day grace period, restorable only by the user who deleted ([ADR-0016](adr/0016-soft-delete-with-grace-period.md)); RLS and views hide deleted rows.
 - Quantities are `numeric` in canonical units (`measure_unit` enum: `g`, `ml`, `unit`). Nutrients are stored per 100 g (or 100 ml) in a `jsonb` keyed by nutrient code, plus real columns for kcal and macros for fast sums.

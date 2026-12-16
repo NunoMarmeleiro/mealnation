@@ -1,10 +1,7 @@
 name: CI
 
-# Every job runs scripts/check.sh, the same command used locally, by the pre-commit hook and by the
-# Claude Code Stop hook. On a PR, `ios` runs only when a file it depends on changed (macOS runners
-# are scarce); every other area, and every push to main, runs everything. The `check` job is the
-# one status to require in branch protection. macOS runners are free while the repo is public (10x minutes if
-# it goes private).
+# Every job runs scripts/check.sh, as the pre-commit and Stop hooks do. `check` is the one status
+# to require in branch protection; on a PR, `ios` runs only when a file it depends on changed.
 
 on:
   pull_request:
@@ -87,8 +84,7 @@ jobs:
     needs: [changes, docs, backend, db, ios]
     runs-on: ubuntu-latest
     steps:
-      # Skipped only happens when `changes` said no iOS file changed; failed, cancelled or timed out
-      # never count as a pass.
+      # Skipped only when `changes` found no iOS file; failed, cancelled or timed out still fail.
       - name: Every area passed or was not needed
         env:
           NEEDS: ${{ toJSON(needs) }}

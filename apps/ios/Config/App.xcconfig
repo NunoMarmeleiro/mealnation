@@ -4,8 +4,6 @@
 BUNDLE_ID_PREFIX = com.example
 DEVELOPMENT_TEAM =
 SUPABASE_URL = http:/$()/127.0.0.1:54321
-// The fixed publishable key of every local Supabase stack (`supabase status`); not a secret.
-// Secrets.xcconfig overrides both for a hosted project.
 SUPABASE_PUBLISHABLE_KEY = sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
 
 MARKETING_VERSION = 0.1.0

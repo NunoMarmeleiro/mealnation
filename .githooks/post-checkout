@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Git post-checkout hook: after a branch switch, regenerates the Xcode project if apps/ios changed
+# and says when local Supabase needs reloading. It never resets the database: that wipes it.
+set -uo pipefail
+
+prev=$1 new=$2 is_branch=$3
+[ "$is_branch" = 1 ] && [ "$prev" != "$new" ] || exit 0
+[ "$prev" = 0000000000000000000000000000000000000000 ] && exit 0 # fresh clone or new worktree
+cd "$(git rev-parse --show-toplevel)" || exit 0
+changed=$(git diff --name-only "$prev" "$new" 2>/dev/null) || exit 0
+
+if grep -q '^apps/ios/' <<<"$changed"; then
+  if command -v xcodegen >/dev/null; then
+    (cd apps/ios && xcodegen generate --quiet) && echo "post-checkout: regenerated MealNation.xcodeproj"
+  else
+    echo "post-checkout: apps/ios changed; run \`xcodegen generate\` in apps/ios"
+  fi
+fi
+
+if grep -qE '^supabase/(config\.jsonc|migrations/|seed\.sql)' <<<"$changed"; then
+  echo "post-checkout: Supabase config or migrations changed. To load them (wipes the local database):"
+  echo "  supabase stop && supabase start && supabase db reset"
+fi
+exit 0

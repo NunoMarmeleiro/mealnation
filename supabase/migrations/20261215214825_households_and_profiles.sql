@@ -36,12 +36,7 @@ create unique index household_members_one_owner_idx on public.household_members 
 where role = 'owner';
 
 -- At least one: checked at commit, so a household and its owner can be inserted in either order.
--- A deleted household is not checked (its memberships cascade away with it), so deleting the user
--- of a household of one passes: the household goes with its last member (below). A shared
--- household whose owner is deleted still fails here: handing over ownership first comes with
--- deleting a user (#18).
--- security definer: the check also runs at commit of the auth server's confirming transaction,
--- whose role (supabase_auth_admin) cannot read public tables.
+-- Deletion cases: docs/domain/user-lifecycle.md. security definer: docs/architecture.md.
 create function public.check_household_has_owner()
 returns trigger
 language plpgsql
@@ -84,9 +79,7 @@ deferrable initially deferred
 for each row execute function public.check_household_has_owner();
 
 -- A household is never empty (GLOSSARY.md: Household): when its last member goes, it goes too.
--- Deleting an auth user cascades through the profile to the membership and on to here.
--- security definer: the cascade runs as whoever deletes the auth user (the auth admin role in
--- Studio or the admin API), which cannot delete from public tables.
+-- security definer: docs/architecture.md.
 create function public.delete_household_without_members()
 returns trigger
 language plpgsql
@@ -153,8 +146,7 @@ execute function public.activate_confirmed_user();
 create schema private;
 grant usage on schema private to authenticated;
 
--- The households a user is a member of. Every household-owned table's policy is
--- `household_id in (select private.household_ids_for((select auth.uid())))`.
+-- The households a user is a member of; the policy pattern is in docs/architecture.md.
 -- security definer: reading household_members from a household_members policy would recurse.
 create function private.household_ids_for(user_id uuid)
 returns setof uuid
