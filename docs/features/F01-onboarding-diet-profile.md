@@ -15,7 +15,7 @@ The week plan, prep sessions, recipe filtering and nutrition targets all depend 
 
 ## Acceptance criteria
 - [ ] Email OTP sign-in works against local Supabase and in the simulator.
-- [ ] First sign-in creates a profile and a household of one (database trigger).
+- [x] First sign-in creates a profile and a household of one (database trigger), when the email is confirmed; requesting a code creates nothing.
 - [ ] Diet profile stores `diet_type`, allergies, excluded foods, cooking minutes per day, prep sessions per week.
 - [ ] Nutrition targets are prefilled from a goal preset and body data (weight, height, age, sex, activity) and are editable.
 - [ ] Vegan and vegetarian profiles get the watched micronutrients enabled by default.

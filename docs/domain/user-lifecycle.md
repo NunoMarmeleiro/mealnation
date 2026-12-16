@@ -23,3 +23,5 @@ A user signs in with an email code ([ADR-0014](../adr/0014-auth-email-otp.md)) a
 Rule behind restore: undo the deletion as far as it touches only this user.
 
 Admins do not exist yet; until they do, ownership passes to the longest-standing member.
+
+Until #18, deleting the auth user directly (Studio, the admin API) skips Pending deletion: the profile and memberships cascade away, and a household left with no members is deleted with its last member. Deleting the owner of a shared household this way fails, because nothing hands over ownership yet.
