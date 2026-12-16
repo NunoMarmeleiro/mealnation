@@ -45,6 +45,8 @@ jobs:
 
   ios:
     runs-on: macos-latest
+    # A real run takes 2-4 minutes; fail a hung build early instead of at GitHub's 6-hour default.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
