@@ -16,6 +16,10 @@ if [ -n "$(git status --porcelain -uall | grep -v '^[MADRC] ')" ]; then
   echo "pre-commit: warning: unstaged or untracked changes are present and are checked too." >&2
 fi
 
+# In a worktree Git exports GIT_DIR to hooks; a `git init` in a test would then change this repo.
+# shellcheck disable=SC2046 # one variable name per word
+unset $(git rev-parse --local-env-vars)
+
 echo "pre-commit: scripts/check.sh $areas"
 # shellcheck disable=SC2086 # areas is a space-separated word list
 if ! scripts/check.sh $areas; then
