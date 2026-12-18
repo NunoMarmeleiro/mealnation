@@ -1,6 +1,6 @@
 # ADR-0005: Run server logic in one Edge Function named `api`, routed with Hono
 
-- Status: Accepted
+- Status: Accepted; partly replaced by [ADR-0017](0017-business-rules-in-postgres.md)
 - Date: 2026-12-12
 
 ## Context

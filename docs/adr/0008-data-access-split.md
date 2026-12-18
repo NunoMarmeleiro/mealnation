@@ -1,6 +1,6 @@
 # ADR-0008: Clients read and write simple data directly under RLS; workflows go through the API
 
-- Status: Accepted
+- Status: Superseded by [ADR-0017](0017-business-rules-in-postgres.md)
 - Date: 2026-12-12
 
 ## Context

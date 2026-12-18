@@ -25,7 +25,7 @@ Shopping trips take long when people wander and forget things, and waste happens
 `shopping_list_items` (`household_id`, `food_id?`, `product_id?`, `free_text?`, `quantity`, `unit`, `category`, `source: plan|staple|manual`, `checked_at`, `client_id`).
 
 ## API
-RPC `shopping_suggestions(household_id, from, to)`; direct CRUD; RPC `check_off_item(id, client_id, location, expires_on?)`.
+RPC `shopping_suggestions(household_id, from, to)`; direct CRUD, except the columns that `check_off_item` controls (ADR-0017); RPC `check_off_item(id, client_id, location, expires_on?)`.
 
 ## AI usage
 None in M6. Later idea: cheapest-store price comparison.

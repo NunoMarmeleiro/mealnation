@@ -3,7 +3,7 @@ import Observation
 
 /// The two-step sign-in: type an email, then the 6-digit code emailed to it (ADR-0014).
 @MainActor @Observable
-public final class SignInModel {
+public final class SignInViewModel {
   public enum Step: Equatable, Sendable {
     case email
     case code

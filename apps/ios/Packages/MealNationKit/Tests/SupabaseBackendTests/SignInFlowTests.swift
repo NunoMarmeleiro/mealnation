@@ -24,28 +24,32 @@ struct SignInFlowTests {
 
   @Test func aNewEmailSignsInWithTheMailedCodeAndGetsAHouseholdOfOne() async throws {
     let storage = InMemoryAuthStorage()
-    let auth = SupabaseSessionClient(config: Self.config, storage: storage)
+    let connection = SupabaseConnection(config: Self.config, storage: storage)
+    let auth = SupabaseSessionClient(connection: connection)
     let email = "sign-in-\(UUID().uuidString.prefix(8).lowercased())@example.com"
 
     try await auth.sendCode(to: email)
     let code = try await Self.latestCode(sentTo: email)
     let userID = try await auth.verify(email: email, code: code)
 
-    let memberships: [Membership] = try await auth.supabase.from("household_members")
+    let memberships: [Membership] = try await connection.client.from("household_members")
       .select("role, joined_at").execute().value
     #expect(memberships.map(\.role) == ["owner"])
 
     // The next launch finds the stored session.
-    let relaunched = SupabaseSessionClient(config: Self.config, storage: storage)
+    let relaunched = SupabaseSessionClient(
+      connection: SupabaseConnection(config: Self.config, storage: storage))
     #expect(await relaunched.restoredUserID() == userID)
 
     try await relaunched.signOut()
-    let afterSignOut = SupabaseSessionClient(config: Self.config, storage: storage)
+    let afterSignOut = SupabaseSessionClient(
+      connection: SupabaseConnection(config: Self.config, storage: storage))
     #expect(await afterSignOut.restoredUserID() == nil)
   }
 
   @Test func aWrongCodeDoesNotSignIn() async throws {
-    let auth = SupabaseSessionClient(config: Self.config, storage: InMemoryAuthStorage())
+    let auth = SupabaseSessionClient(
+      connection: SupabaseConnection(config: Self.config, storage: InMemoryAuthStorage()))
     let email = "wrong-code-\(UUID().uuidString.prefix(8).lowercased())@example.com"
     try await auth.sendCode(to: email)
     let code = try await Self.latestCode(sentTo: email)

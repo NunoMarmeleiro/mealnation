@@ -25,7 +25,8 @@ import Testing
     // supabase-swift's key for a client on 127.0.0.1.
     try storage.store(key: "sb-127-auth-token", value: JSONEncoder().encode(expired))
 
-    let auth = SupabaseSessionClient(config: Self.offline, storage: storage)
+    let auth = SupabaseSessionClient(
+      connection: SupabaseConnection(config: Self.offline, storage: storage))
     #expect(await auth.restoredUserID() == userID)
   }
 }

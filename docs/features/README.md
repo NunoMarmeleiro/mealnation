@@ -44,7 +44,7 @@ Who is blocked or slowed, and how this saves them time.
 Tables, columns, enums, RLS notes (terms from GLOSSARY.md at the repo root).
 
 ## API
-Endpoints / RPCs with request and response shape.
+Direct writes, views, Postgres functions (with their error codes) and `api` endpoints, with request and response shape. Business rules go in Postgres (ADR-0017).
 
 ## AI usage
 Task name(s) from ai/models.ts, input, output schema, review step. "None" is a valid answer.

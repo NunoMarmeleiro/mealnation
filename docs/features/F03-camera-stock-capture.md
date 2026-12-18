@@ -25,7 +25,7 @@ Typing a full inventory takes an hour; nobody does it. The camera should make th
 `products` (barcode, name, brand, pack size, food_id, nutrients), `barcode_overrides` (household mapping), Storage bucket `captures`.
 
 ## API
-`GET /api/products/{barcode}`; `POST /api/stock/scan` (image path, kind: fridge|pantry|freezer|receipt) → proposal; `POST /api/stock/scan/confirm`.
+`GET /api/products/{barcode}`; `POST /api/stock/scan` (image path, kind: fridge|pantry|freezer|receipt) → proposal. A Postgres function saves the confirmed items and their movements in one transaction (ADR-0017); it gets its name when built.
 
 ## AI usage
 Tasks `stock-photo` and `receipt`. Output schema: `{ items: [{ name, foodMatch?, quantity, unit, location, expiresInDays?, confidence }] }`.

@@ -29,7 +29,7 @@ Cooking every day takes 1–2 hours. Batch cooking once or twice a week covers m
 `prep_sessions` (`household_id`, `date`, `starts_at`, `target_minutes`, `cooked_at?`), `batches` (`household_id`, `prep_session_id?`, `recipe_id`, `portions`, `location stock_location`, `eat_by date?`); view `batch_overview` with portions left. ADR-0015.
 
 ## API
-Direct CRUD on `prep_sessions` and `batches`; RPC `mark_prep_session_cooked(id)`; `POST /api/prep-sessions/{id}/timeline` (M9).
+Direct CRUD on `prep_sessions` and `batches`, except the columns that `mark_prep_session_cooked` controls (ADR-0017); RPC `mark_prep_session_cooked(id)`; `POST /api/prep-sessions/{id}/timeline` → proposal (M9).
 
 ## AI usage
 `prep-session` (M9): input recipes with steps and equipment; output ordered steps with start offsets and parallel lanes.

@@ -29,10 +29,10 @@ flowchart LR
     EF["Edge Function 'api' (Deno, Hono)"]
   end
 
-  SB -->|CRUD under RLS| PG
+  SB -->|tables, views, functions| PG
   SB --> Auth
   SB -->|upload| Store
-  API -->|AI + workflows| EF
+  API -->|AI + external data| EF
   EF --> PG
   EF --> Store
   EF --> LLM["LLM providers via AI SDK<br/>(Gemini / Claude / OpenAI)"]
@@ -44,19 +44,62 @@ flowchart LR
 | Component | Tech | Responsibility |
 |---|---|---|
 | iOS app | Swift 6, SwiftUI, `@Observable`, iOS 18+ | Screens (weekly calendar first), camera and barcode capture, review screens for AI proposals, offline cache |
-| `MealNationKit` | Local Swift package | All app code except the app shell: `Domain` now, and later one module per feature plus `APIClient` |
-| Postgres | Supabase | Source of truth; RLS isolates households; SQL functions for portion and stock maths |
-| Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI workflows, external data lookups, multi-step operations, contract owner |
+| `MealNationKit` | Local Swift package | All app code except the app shell: `Domain`, `Session` (sign-in) and `SupabaseBackend` now; later one module per feature plus `APIClient` |
+| Postgres | Supabase | Source of truth; all business rules; RLS isolates households |
+| Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI and external data lookups, returned as proposals; contract owner |
 | Android app (M10) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
 
 ## Request paths
 
-Two paths, chosen by what the operation does ([ADR-0008](adr/0008-data-access-split.md)):
+Two paths, chosen by what the operation does ([ADR-0017](adr/0017-business-rules-in-postgres.md)):
 
-1. **Direct (supabase-swift → Postgres)**: single-table reads and writes that RLS fully protects, such as reading the week's planned meals, listing stock, editing a diet profile or ticking a shopping item. Writes that must stay consistent across tables go through a Postgres function called by RPC (for example `record_stock_movement`).
-2. **API (`/functions/v1/api/*`)**: anything that calls an LLM or an external service, or that orchestrates several steps: importing a recipe, generating a plan or a prep timeline, scanning a photo, cooking with deductions.
+1. **Direct (supabase-swift → Postgres)**: everything that only touches our own data. Reads and simple single-table writes are protected by constraints and RLS: reading the week's planned meals, editing a diet profile. An action that involves a decision or several tables is a Postgres function called by RPC: `record_stock_movement`, `save_recipe`, cooking with deductions.
+2. **API (`/functions/v1/api/*`)**: anything that calls an LLM or an external service: importing a recipe, generating a plan or a prep timeline, scanning a photo. It makes no business decisions and returns proposals; saving a confirmed proposal takes path 1.
 
 Every API route except `/api/health` and `/api/openapi.json` sits behind the Supabase auth middleware, so `c.var.supabase` is the caller-scoped client and RLS still applies. Use the Hono bridge from the [@supabase/server framework guide](https://supabase.com/docs/reference/server/frameworks#hono) (`toHono([withRequiredClaims(), withSupabaseClient()])`) and add it with the first user route (M1). The admin client is only for work that truly needs to bypass RLS, with a comment saying why.
+
+## Where a rule goes
+
+Every business rule lives in Postgres. Use the first tool that can express it:
+
+| Tool | For |
+|---|---|
+| Type, primary key, foreign key, `not null`, `check`, unique | What must always be true |
+| RLS policies and grants | Who may read or change it |
+| View | A calculated value |
+| Function | A user action that involves a decision or several tables |
+| Trigger | A reaction that must happen whoever writes; used sparingly |
+
+Once an action has a function, direct writes to the columns it controls are revoked, so no client can bypass the rule. The rules for functions with definer rights, for names and for the `public` and `private` schemas are in [ADR-0017](adr/0017-business-rules-in-postgres.md).
+
+A refused action raises a stable code as the exception's message, with developer detail beside it:
+
+```sql
+raise exception 'not_enough_portions' using detail = 'batch has 2 portions left, 3 requested';
+```
+
+`SupabaseBackend` turns the code into a Swift error and the ViewModel chooses the words, so the user never sees database text.
+
+## iOS app
+
+```
+View → ViewModel → repository protocol ← SupabaseBackend → Postgres
+       (inside a feature module)         (one module, a folder per feature)
+```
+
+[ADR-0018](adr/0018-ios-feature-modules.md) has the rules. For a reader who knows Java or C#:
+
+| Here | Closest equivalent |
+|---|---|
+| Module (a target in `MealNationKit`) | A .NET project or Maven module; the compiler enforces its dependencies |
+| View (SwiftUI) | A template that redraws itself when the state it reads changes |
+| `…ViewModel` (`@Observable`) | A WPF ViewModel, without writing `INotifyPropertyChanged` by hand: one screen's state and actions |
+| `…Store` | A singleton service holding app-wide state, such as the session |
+| Repository protocol | A repository interface, declared by the feature that uses it |
+| `SupabaseBackend` | The infrastructure project that implements those interfaces |
+| App shell (`MealNationApp`, `RootView`) | `Program.cs` or a Spring configuration class: it builds the objects and passes them in, with no DI container |
+
+There is no controller or service layer of ours between the app and the database. Supabase exposes tables, views and functions in `public` as a REST API; supabase-swift calls it with the user's token. RLS then works like a `where` clause that Postgres adds to every query for that user.
 
 ## Contract
 
@@ -96,7 +139,7 @@ erDiagram
 
 Conventions:
 
-- Every household-owned table has `household_id` and an RLS policy `household_id in (select private.household_ids_for((select auth.uid())))`. Policy helpers live in the `private` schema, which the Data API does not expose.
+- Every household-owned table has `household_id` and an RLS policy `household_id in (select private.household_ids_for((select auth.uid())))`. Policy helpers and trigger functions belong in the `private` schema, which the Data API does not expose.
 - Trigger functions that write or read public tables are `security definer` with `set search_path = ''`. They also run as roles that cannot touch public tables: the auth server confirms an email as `supabase_auth_admin`, and Studio or the admin API deletes an auth user as the auth admin role.
 - Recipes are not household-owned: a recipe has an author (`author_id`, set null when the author is purged) and is visible to members of the author's households. Only the author edits or deletes it.
 - Deletes are soft with a 30-day grace period, restorable only by the user who deleted ([ADR-0016](adr/0016-soft-delete-with-grace-period.md)); RLS and views hide deleted rows.
@@ -106,6 +149,119 @@ Conventions:
 - Enums shared with clients (`stock_location`, `measure_unit`, `diet_type`, and `meal_slot` from M1) must match `MealNationKit/Domain` raw values (`DatabaseEnumContractTests` guards the Swift side).
 - Timestamps are `timestamptz`; dates the user thinks of as days (expiry, eat-by, plan date) are `date`.
 
+## How to add a feature
+
+Work from the database up: each step can be tested before the next one starts.
+
+1. **Database**: a migration with the tables, constraints, RLS policies and grants, then views and functions for the rules. Test it with pgTAP as a signed-in user.
+2. **`Domain`**: the types that several features share.
+3. **Feature module**: the repository protocol, the ViewModel and the View. Test the ViewModel with a fake repository.
+4. **`SupabaseBackend`**: a folder for the feature that implements the protocol and maps rows and error codes.
+5. **App shell**: create the repository with the shared connection, pass it to the ViewModel and show the View.
+
+A feature that needs AI or an external service also gets an `api` route, see [AI pipeline](#ai-pipeline).
+
+### Worked example: copy last week's plan
+
+> **Planned, not built.** `planned_meals`, `copy_week`, `PlanFeature` and every type below do not exist yet; they arrive with #11 and #13. The code is a sketch of the pattern, not the final design.
+
+The user taps "Copy last week" in the week view:
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | `WeekPlanView` in `PlanFeature` | The button calls `viewModel.copyLastWeek()`. No logic here. |
+| 2 | `WeekPlanViewModel` in `PlanFeature` | Calls the repository, then reloads the week or sets an error message. |
+| 3 | `WeekPlanRepository` in `PlanFeature` | The protocol: what the screen needs, in `Domain` types. |
+| 4 | `SupabaseWeekPlanRepository` in `SupabaseBackend` | Sends `POST /rest/v1/rpc/copy_week` through supabase-swift, and translates errors. |
+| 5 | `copy_week` in Postgres | Copies the rows in one transaction, as the signed-in user. |
+
+**Database.** Adding, moving or deleting one planned meal is a direct write. Copying a week is a user action over many rows that must all succeed or fail together, so it is a function:
+
+```sql
+create function public.copy_week(household_id uuid, from_week date, to_week date)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  -- A retry after a lost response finds the copied meals and stops here.
+  if exists (
+    select 1 from public.planned_meals m
+    where m.household_id = copy_week.household_id
+      and m.date >= to_week and m.date < to_week + 7
+  ) then
+    raise exception 'week_not_empty' using detail = 'the target week already has planned meals';
+  end if;
+
+  insert into public.planned_meals (household_id, date, slot, portions, recipe_id)
+  select m.household_id, m.date + (to_week - from_week), m.slot, m.portions, m.recipe_id
+  from public.planned_meals m
+  where m.household_id = copy_week.household_id
+    and m.date >= from_week and m.date < from_week + 7;
+end;
+$$;
+
+revoke execute on function public.copy_week(uuid, date, date) from public, anon;
+grant execute on function public.copy_week(uuid, date, date) to authenticated;
+```
+
+It runs with the caller's rights, so RLS keeps it inside the user's households. It needs no definer rights because it writes only what the user may write directly. The database creates these rows, so app-generated IDs cannot stop a retry from copying the week twice; the check for a filled week does. #13 decides the real rule, including whether a week that already has meals can be copied into.
+
+**Feature module.** The protocol and the ViewModel know nothing about Supabase:
+
+```swift
+public protocol WeekPlanRepository: Sendable {
+  func plannedMeals(householdID: UUID, week: Date) async throws -> [PlannedMeal]
+  func copyWeek(householdID: UUID, from: Date, to: Date) async throws
+}
+
+public enum WeekPlanError: Error { case weekNotEmpty, failed }
+
+// In WeekPlanViewModel, an @MainActor @Observable class:
+public func copyLastWeek() async {
+  do {
+    try await repository.copyWeek(householdID: householdID, from: lastWeek, to: week)
+    await load()
+  } catch WeekPlanError.weekNotEmpty {
+    await load()
+    errorMessage = "This week already has meals."
+  } catch {
+    errorMessage = "Couldn't copy last week. Check your connection and try again."
+  }
+}
+```
+
+The View shows that state and passes on taps. `.task` runs each time the screen appears, so it always reloads:
+
+```swift
+// In WeekPlanView:
+List(viewModel.plannedMeals) { meal in PlannedMealRow(meal: meal) }
+  .task { await viewModel.load() }
+  .toolbar { Button("Copy last week") { Task { await viewModel.copyLastWeek() } } }
+```
+
+**`SupabaseBackend`.** The only place that knows the function's name and its codes:
+
+```swift
+func copyWeek(householdID: UUID, from: Date, to: Date) async throws {
+  do {
+    // Private Encodable type with the SQL parameter names; its days are "yyyy-MM-dd" strings.
+    let params = CopyWeekParams(householdID: householdID, from: day(from), to: day(to))
+    try await supabase.rpc("copy_week", params: params).execute()
+  } catch let error as PostgrestError where error.message == "week_not_empty" {
+    throw WeekPlanError.weekNotEmpty
+  } catch {
+    throw WeekPlanError.failed
+  }
+}
+```
+
+`day(_:)` formats the date in the user's calendar. supabase-swift sends a plain `Date` as a UTC timestamp, so midnight in a Portuguese summer would reach a SQL `date` as the day before.
+
+**App shell.** It creates `SupabaseWeekPlanRepository` with the shared connection and passes it to the ViewModel. It also passes in the recipe picker from the recipes feature, because `PlanFeature` may not import that module.
+
+**Tests.** pgTAP: the copy lands on the same weekdays and slots, a second copy adds nothing, and a user cannot copy another household's week. Swift Testing with a fake repository: after `copyLastWeek()` the ViewModel shows the new meals, or the right message.
+
 ## AI pipeline
 
 All AI runs in the Edge Function through the Vercel AI SDK ([ADR-0006](adr/0006-provider-agnostic-ai.md)).
@@ -114,7 +270,7 @@ All AI runs in the Edge Function through the Vercel AI SDK ([ADR-0006](adr/0006-
 2. Deterministic sources come first: JSON-LD for recipes, barcode → Open Food Facts, USDA for nutrients. The LLM fills only the gaps.
 3. Call `generateText({ model: modelFor("<task>"), output: Output.object({ schema }) })`. Schemas live next to the route and double as the OpenAPI response schema.
 4. Map LLM names to known Foods (exact match, then fuzzy search, then "new food" flagged for review).
-5. Return a **proposal**. The client shows a review screen, and the user's confirmation calls a separate endpoint that writes data.
+5. Return a **proposal**. The client shows a review screen, and once the user confirms, the app calls a Postgres function that saves it.
 
 Model choice per task is configuration (`AI_MODEL_<TASK>`, default `AI_MODEL_DEFAULT`) in `supabase/functions/api/ai/models.ts`. Feature code names a task, never a model. Development defaults to Gemini's free tier.
 
@@ -126,7 +282,7 @@ Model choice per task is configuration (`AI_MODEL_<TASK>`, default `AI_MODEL_DEF
 
 ## Offline
 
-Online-first. The app caches the current week's calendar, the stock list and the active shopping list in SwiftData and queues shopping check-offs made offline, replaying them on reconnect ([ADR-0013](adr/0013-online-first-offline-cache.md)). Full offline sync is out of scope until it is needed.
+Online-first. The app caches the current week's calendar, the stock list and the active shopping list in SwiftData and queues shopping check-offs made offline, replaying them on reconnect ([ADR-0013](adr/0013-online-first-offline-cache.md)). The cache will be its own module behind the repository protocols, so ViewModels learn only that data may be out of date. Full offline sync is out of scope until it is needed.
 
 ## Security
 

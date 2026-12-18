@@ -11,7 +11,7 @@ Copy [0000-template.md](0000-template.md) for a new decision. Number sequentiall
 | [0005](0005-single-edge-function-api.md) | One Edge Function `api` with Hono | Accepted |
 | [0006](0006-provider-agnostic-ai.md) | Vercel AI SDK with per-task model config | Accepted |
 | [0007](0007-contract-first-openapi.md) | Contract-first API: Zod → OpenAPI → clients | Accepted |
-| [0008](0008-data-access-split.md) | Direct CRUD under RLS; workflows via the API | Accepted |
+| [0008](0008-data-access-split.md) | Direct CRUD under RLS; workflows via the API | Superseded by [0017](0017-business-rules-in-postgres.md) |
 | [0009](0009-stock-ledger.md) | Stock as an append-only movement ledger | Accepted |
 | [0010](0010-nutrition-data-sources.md) | USDA + Open Food Facts for nutrition | Accepted |
 | [0011](0011-stock-capture-review.md) | Barcode + LLM vision capture, always user-confirmed | Accepted |
@@ -20,3 +20,5 @@ Copy [0000-template.md](0000-template.md) for a new decision. Number sequentiall
 | [0015](0015-meal-prep-core-batches.md) | Meal-prep calendar at the core; prepared portions as batches | Accepted |
 | [0014](0014-auth-email-otp.md) | Email OTP now, Sign in with Apple later | Accepted |
 | [0016](0016-soft-delete-with-grace-period.md) | Soft delete with a 30-day grace period and per-user restore | Accepted |
+| [0017](0017-business-rules-in-postgres.md) | Business rules in Postgres; the API for AI and external services | Accepted |
+| [0018](0018-ios-feature-modules.md) | iOS feature modules with ViewModels and repository protocols | Accepted |
