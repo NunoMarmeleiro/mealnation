@@ -5,13 +5,22 @@
 #
 # Loop guard: the result is cached per working-tree hash. An unchanged tree is never re-checked:
 # a cached failure lets the turn end with a warning (the agent made no progress, so blocking again
-# would loop), and a cached pass ends it silently.
+# would loop), and a cached pass ends it silently. If git itself fails, nothing can be checked: that
+# blocks once, then warns.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 0
-cat >/dev/null # hook input JSON on stdin is not needed
+input=$(cat)
 
-changed=$(git status --porcelain -uall | cut -c4- | sed 's/.* -> //')
+if ! status=$(git status --porcelain -uall); then
+  if grep -qE '"stop_hook_active": *true' <<<"$input"; then
+    echo '{"systemMessage":"git status still fails, so nothing was checked."}'
+    exit 0
+  fi
+  echo "git status failed, so nothing was checked. Repair the repository or report it." >&2
+  exit 2
+fi
+changed=$(echo "$status" | cut -c4- | sed 's/.* -> //')
 [ -z "$changed" ] && exit 0
 
 areas=$(echo "$changed" | scripts/changed_areas.sh)
