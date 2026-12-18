@@ -8,7 +8,7 @@
 - **Changing an entity's states** (a planned meal eaten, a batch's portions, a proposal confirmed) → `docs/domain/<entity>-lifecycle.md`. The first change to an entity's states creates its file: states, allowed transitions, what each transition triggers.
 - **Changing architecture or a recorded decision** → [docs/adr/](docs/adr/README.md). A new costly-to-reverse choice gets an ADR from `docs/adr/0000-template.md` first.
 - **Reviewing a diff, or writing comments** → [CODING_STANDARDS.md](CODING_STANDARDS.md).
-- **Ending a session** → [docs/progress.md](docs/progress.md): a done-log line and the next step.
+- **Ending a session** → [docs/progress.md](docs/progress.md): a one-line done-log entry and the next step. Post each open question on the issue it blocks; one without an issue goes under "Known gaps and risks".
 
 ## Commands
 

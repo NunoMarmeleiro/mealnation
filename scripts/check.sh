@@ -39,6 +39,9 @@ prereq() {
 }
 
 has() { command -v "$1"; }
+# ci.yml is the one place that sets the Supabase CLI version.
+supabase_pinned() { sed -n '/supabase\/setup-cli/,/version:/s/.*version: *//p' .github/workflows/ci.yml; }
+supabase_matches() { [ "$(supabase --version 2>/dev/null)" = "$(supabase_pinned)" ]; }
 xcode_selected() { xcode-select -p | grep -q 'Xcode.*\.app'; }
 simulator_exists() { xcrun simctl list devices available | grep -qF "    $IOS_SIMULATOR ("; }
 
@@ -47,7 +50,7 @@ check_docs() {
   step "docs: markdown links" deno run --allow-read scripts/check_links.ts
   step "docs: scripts/ fmt, lint, types, tests" \
     bash -c 'deno fmt --check scripts/ && deno lint scripts/ && deno check scripts/ &&
-      deno test --allow-run=scripts/check_comments.sh,git --allow-read --allow-write scripts/'
+      deno test --allow-run=scripts/check_comments.sh,git,bash --allow-read --allow-write scripts/'
   step "docs: shell scripts parse" \
     bash -c 'for f in scripts/*.sh .githooks/*; do bash -n "$f" || exit 1; done'
   step "docs: comment length" scripts/check_comments.sh scripts .githooks .github
@@ -63,6 +66,9 @@ check_backend() {
 check_db() {
   step "db: comment length" scripts/check_comments.sh supabase/schemas supabase/migrations supabase/tests supabase/seed.sql
   prereq "db: supabase CLI installed" "brew install supabase/tap/supabase" has supabase || return
+  prereq "db: supabase CLI is $(supabase_pinned), as in CI" \
+    "brew upgrade supabase; if yours is newer, change the version in .github/workflows/ci.yml" \
+    supabase_matches || return
   prereq "db: Docker running" "start Docker Desktop" docker info || return
   if ! supabase status >/dev/null 2>&1; then
     step "db: supabase start" supabase start
