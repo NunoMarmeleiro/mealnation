@@ -23,7 +23,8 @@ Verified 2026-12-12 on macOS with Xcode 27.2, Docker and an iPhone 16 Pro simula
 | Regenerate the API contract after a route change | `cd supabase/functions/api && deno task openapi` |
 | Regenerate the Xcode project after editing `project.yml` or adding/removing app files | `cd apps/ios && xcodegen generate` |
 | Local backend | `supabase start`, then `supabase functions serve api` |
-| New migration | `supabase migration new <name>` |
+| Change the database: edit `supabase/schemas/`, then generate the migration and read it | `supabase db schema declarative sync --no-apply --name <name>` |
+| Handwritten migration, only for data changes and renames ([ADR-0019](docs/adr/0019-schema-files.md)) | `supabase migration new <name>` |
 
 `scripts/check.sh` is CI: the GitHub workflow (all areas, every PR), the git pre-commit hook (areas of the staged files) and a Claude Code Stop hook (areas of uncommitted changes) run the same script. Enable the hooks in a fresh clone with `git config core.hooksPath .githooks`; a Claude Code session sets it on start. After a branch switch, the post-checkout hook regenerates the Xcode project and says when Supabase needs a restart and `supabase db reset`.
 

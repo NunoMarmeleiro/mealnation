@@ -153,7 +153,7 @@ Conventions:
 
 Work from the database up: each step can be tested before the next one starts.
 
-1. **Database**: a migration with the tables, constraints, RLS policies and grants, then views and functions for the rules. Test it with pgTAP as a signed-in user.
+1. **Database**: in the boundary's folder under `supabase/schemas/`, the tables, constraints, RLS policies and grants, then views and functions for the rules. Generate the migration from them ([ADR-0019](adr/0019-schema-files.md)). Test it with pgTAP as a signed-in user.
 2. **`Domain`**: the types that several features share.
 3. **Feature module**: the repository protocol, the ViewModel and the View. Test the ViewModel with a fake repository.
 4. **`SupabaseBackend`**: a folder for the feature that implements the protocol and maps rows and error codes.
@@ -287,7 +287,7 @@ Online-first. The app caches the current week's calendar, the stock list and the
 ## Security
 
 - The iOS app ships only the Supabase URL and publishable key. LLM, USDA and other keys exist only as Edge Function secrets.
-- RLS is enabled on every table; a migration without policies is incomplete.
+- RLS is enabled on every table; a table without policies is incomplete.
 - User photos go to a private Storage bucket with paths under `household_id/`, readable only by members. The scanning flow deletes them after confirmation unless the user keeps them.
 - Prompts treat fetched web pages and OCR text as data. Output is always schema-validated and always reviewed by the user.
 

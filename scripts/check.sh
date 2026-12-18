@@ -61,13 +61,15 @@ check_backend() {
 }
 
 check_db() {
-  step "db: comment length" scripts/check_comments.sh supabase/migrations supabase/tests supabase/seed.sql
+  step "db: comment length" scripts/check_comments.sh supabase/schemas supabase/migrations supabase/tests supabase/seed.sql
   prereq "db: supabase CLI installed" "brew install supabase/tap/supabase" has supabase || return
   prereq "db: Docker running" "start Docker Desktop" docker info || return
   if ! supabase status >/dev/null 2>&1; then
     step "db: supabase start" supabase start
   fi
   step "db: reset (migrations + seed)" supabase db reset
+  step "db: migrations match supabase/schemas" \
+    supabase db schema declarative sync --exit-code --strict-coverage
   step "db: schema lint" supabase db lint --fail-on error
   step "db: pgTAP tests" supabase test db
 }

@@ -22,3 +22,4 @@ Copy [0000-template.md](0000-template.md) for a new decision. Number sequentiall
 | [0016](0016-soft-delete-with-grace-period.md) | Soft delete with a 30-day grace period and per-user restore | Accepted |
 | [0017](0017-business-rules-in-postgres.md) | Business rules in Postgres; the API for AI and external services | Accepted |
 | [0018](0018-ios-feature-modules.md) | iOS feature modules with ViewModels and repository protocols | Accepted |
+| [0019](0019-schema-files.md) | Schema files describe the database; migrations are generated | Accepted |
