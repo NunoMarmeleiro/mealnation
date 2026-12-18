@@ -16,7 +16,7 @@ where user_id = '00000000-0000-0000-0000-0000000000d1';
 select ok(
   (select p.prosecdef from pg_proc p
    join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and p.proname = 'delete_household_without_members'),
+   where n.nspname = 'private' and p.proname = 'delete_household_without_members'),
   'the household cleanup runs with definer rights'
 );
 
