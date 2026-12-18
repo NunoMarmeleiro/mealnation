@@ -29,7 +29,7 @@ Stock only stays accurate if cooking updates it, and real cooking rarely matches
 `cook_events` (`household_id`, `prep_session_id?`, `planned_meal_id?`, `servings_cooked`), `cook_event_lines` (food, quantity used, stock_item_id), movements with `cook_event_id`.
 
 ## API
-`POST /api/cook/propose` → proposal; RPC `confirm_cook_event(payload)`; RPC `undo_cook_event(id)`.
+All in Postgres, because no step needs AI or an external service (ADR-0017): a function that returns the proposed deductions (it gets its name when built); RPC `confirm_cook_event(payload)`; RPC `undo_cook_event(id)`.
 
 ## AI usage
 None required. Optional later: voice ("I used half the onion and no cream") parsed into line edits.

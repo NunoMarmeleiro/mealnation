@@ -1,6 +1,6 @@
 # ADR-0002: Build native clients, SwiftUI on iOS first, Kotlin/Compose on Android later
 
-- Status: Accepted
+- Status: Accepted; partly replaced by [ADR-0017](0017-business-rules-in-postgres.md)
 - Date: 2026-12-12
 
 ## Context

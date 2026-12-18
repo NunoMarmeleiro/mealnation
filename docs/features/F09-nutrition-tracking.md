@@ -26,7 +26,7 @@ Gym-goers need kcal and protein without weighing everything, and vegans/vegetari
 `intake_logs` (`profile_id`, `eaten_at`, `cook_event_id?`, `food_id?`, `quantity`, `unit`, nutrients snapshot); view `daily_nutrition`.
 
 ## API
-Direct insert into `intake_logs`; RPC `nutrition_summary(profile_id, from, to)`.
+A Postgres function adds to `intake_logs`, because the nutrients snapshot is calculated from the food or cook event (ADR-0017); RPC `nutrition_summary(profile_id, from, to)`.
 
 ## AI usage
 None required. Later: meal photo → estimated log, flagged as estimate.

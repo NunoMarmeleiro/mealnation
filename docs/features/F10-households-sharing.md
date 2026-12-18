@@ -24,7 +24,7 @@ Couples and families share a fridge and a shopping list. Stock is only accurate 
 `household_members` (role: owner|member), `household_invites`.
 
 ## API
-`POST /api/households/invites`; RPC `accept_invite(code)`.
+Postgres functions to create and revoke an invite (ADR-0017; named when built); RPC `accept_invite(code)`.
 
 ## AI usage
 None.

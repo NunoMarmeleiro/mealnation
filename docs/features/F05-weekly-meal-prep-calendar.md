@@ -42,7 +42,7 @@ M9:
 `planned_meals` (`household_id`, `date`, `slot meal_slot`, `portions`, `recipe_id?`, `batch_id?` (M2), `eaten_at?`); enum `meal_slot`. Batches and prep sessions are in F06.
 
 ## API
-Direct CRUD on `planned_meals` under RLS; RPC `copy_week(household_id, from_week, to_week)`; `POST /api/plans/generate` (M9).
+M1: direct CRUD on `planned_meals` under RLS; RPC `copy_week(household_id, from_week, to_week)`. M2: taking portions from a batch depends on its portions left, so it goes through a Postgres function that refuses with `not_enough_portions`, and direct writes to the columns it controls are revoked (ADR-0017). M9: `POST /api/plans/generate` → proposal; a Postgres function saves the confirmed plan.
 
 ## AI usage
 `meal-plan` (M9). Input: diet profile, targets, recipe candidates, stock summary when tracked; output: prep sessions and planned meals with reasons.
