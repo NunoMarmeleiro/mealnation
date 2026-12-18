@@ -32,7 +32,7 @@ select is(
 select ok(
   (select bool_and(p.prosecdef) from pg_proc p
    join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public'
+   where n.nspname = 'private'
      and p.proname in ('activate_confirmed_user', 'check_household_has_owner')
    having count(*) = 2),
   'the activation trigger and the owner check run with definer rights'
