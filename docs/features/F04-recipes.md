@@ -29,7 +29,7 @@ Users find recipes everywhere and lose them. The calendar is built from recipes,
 `recipes`, `recipe_ingredients`, `recipe_steps`; view `recipe_nutrition`.
 
 ## API
-`POST /api/recipes/import` → proposal; `POST /api/recipes` (confirm); `POST /api/recipes/generate` (M9). Manual recipes are direct writes through an RPC `save_recipe(payload)` (recipe + ingredients + steps atomically).
+RPC `save_recipe(payload)` saves the recipe, its ingredients and its steps atomically, for manual recipes and confirmed proposals alike (ADR-0017). `POST /api/recipes/import` → proposal; `POST /api/recipes/generate` → proposal (M9).
 
 ## AI usage
 `recipe-extract` (fallback import), `recipe-generate` (M9).

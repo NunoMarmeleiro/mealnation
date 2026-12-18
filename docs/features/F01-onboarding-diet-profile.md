@@ -25,7 +25,7 @@ The week plan, prep sessions, recipe filtering and nutrition targets all depend 
 `profiles`, `diet_profiles`, `nutrition_targets`, `households`, `household_members`; enum `diet_type`. M1 also seeds `foods` (a small common-foods set) for recipes.
 
 ## API
-Direct table access (ADR-0008). Target presets calculated in SQL function `suggest_nutrition_targets(...)`.
+Direct table access (ADR-0017). Target presets calculated in SQL function `suggest_nutrition_targets(...)`.
 
 ## AI usage
 None.

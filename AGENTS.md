@@ -4,7 +4,7 @@
 
 - **Starting a session** → [docs/progress.md](docs/progress.md), then the next open `ready-for-agent` issue whose blockers are closed, then its feature spec in [docs/features/](docs/features/README.md).
 - **Naming** anything in the domain (entity, table, column, endpoint, Swift type) → [GLOSSARY.md](GLOSSARY.md); never a word from its _Avoid_ lists.
-- **Touching data, APIs or AI** → [docs/architecture.md](docs/architecture.md).
+- **Touching data, APIs or AI, or adding a feature** → [docs/architecture.md](docs/architecture.md); [How to add a feature](docs/architecture.md#how-to-add-a-feature) has a worked example.
 - **Changing an entity's states** (a planned meal eaten, a batch's portions, a proposal confirmed) → `docs/domain/<entity>-lifecycle.md`. The first change to an entity's states creates its file: states, allowed transitions, what each transition triggers.
 - **Changing architecture or a recorded decision** → [docs/adr/](docs/adr/README.md). A new costly-to-reverse choice gets an ADR from `docs/adr/0000-template.md` first.
 - **Reviewing a diff, or writing comments** → [CODING_STANDARDS.md](CODING_STANDARDS.md).
@@ -35,7 +35,7 @@ Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `
 - Every table has RLS enabled with policies scoped to the caller's household. `supabase/tests/rls_test.sql` enforces this.
 - Units are canonical: g, ml, `unit`. Nutrients are per 100 g (or 100 ml). The server converts other units.
 - Swift enum raw values in `Domain` equal the Postgres enum labels; change both together.
-- AI output is parsed by a Zod schema and returned as a **proposal**. Data changes only through a separate confirm endpoint, after the user reviews it.
+- AI output is parsed by a Zod schema and returned as a **proposal**. After the user reviews and confirms it, a Postgres function saves it.
 - Feature code asks for a model by task (`modelFor("receipt")`). A new task goes in `AI_TASKS` and `supabase/functions/.env.example`.
 - Secrets live in `supabase/functions/.env` and `apps/ios/Config/Secrets.xcconfig` (gitignored). The app holds only the Supabase URL and publishable key.
 - Generated files are rebuilt by their command: `contracts/openapi.json`, `apps/ios/MealNation.xcodeproj`, `apps/ios/MealNation/Info.plist`.
@@ -43,11 +43,13 @@ Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `
 
 ## Module boundaries
 
-- **Postgres** is the source of truth. Shared logic (stock maths, nutrition, unit conversion, coverage, shopping suggestions) lives in SQL or the API so iOS and Android share it.
-- **Client → Postgres** (supabase-swift, under RLS) for single-table reads and writes. Atomic multi-table writes go through a Postgres function called by RPC.
-- **Client → `api` Edge Function** for anything that calls an LLM or external service, or orchestrates steps. Every route except `/api/health` and `/api/openapi.json` sits behind the auth middleware and uses the caller-scoped client. Any use of the admin client carries a comment saying why.
+- **Postgres** is the source of truth. Every business rule lives there (stock maths, nutrition, unit conversion, coverage, shopping suggestions), in the first tool that can express it: constraint, RLS or grant, view, function, trigger ([where a rule goes](docs/architecture.md#where-a-rule-goes)).
+- **Schemas**: `public` holds what clients may use; `private` holds helpers and trigger functions.
+- **Client → Postgres** (supabase-swift) for reads and simple single-table writes under RLS. An action that involves a decision or several tables is a Postgres function called by RPC; direct writes to the columns it controls are revoked.
+- **Client → `api` Edge Function** only for what calls an LLM or external service. It makes no business decisions and returns proposals. Every route except `/api/health` and `/api/openapi.json` sits behind the auth middleware and uses the caller-scoped client. Any use of the admin client carries a comment saying why.
 - **`api` owns the contract**: routes are Zod-defined in `app.ts`; clients generate from `contracts/openapi.json`.
-- **iOS app target is a shell** (`MealNationApp`, `RootView`). All other Swift code lives in `MealNationKit`, one SPM target per concern. `Domain` depends on nothing.
+- **iOS app target is a shell** (`MealNationApp`, `RootView`). All other Swift code lives in `MealNationKit`, one SPM target per feature plus `Domain`, which depends on nothing, and `SupabaseBackend`, the only target that knows supabase-swift.
+- **iOS features**: View → `…ViewModel` → repository protocol owned by the feature, implemented in `SupabaseBackend`. Features never import each other; the shell connects them ([iOS app](docs/architecture.md#ios-app)).
 
 ## Definition of done
 
