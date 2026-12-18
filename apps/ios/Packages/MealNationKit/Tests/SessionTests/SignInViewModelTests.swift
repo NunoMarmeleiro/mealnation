@@ -2,15 +2,15 @@ import Foundation
 import Session
 import Testing
 
-@MainActor @Suite struct SignInModelTests {
+@MainActor @Suite struct SignInViewModelTests {
   let client = FakeSessionClient()
   let session: SessionStore
-  let model: SignInModel
+  let model: SignInViewModel
 
   init() async {
     session = SessionStore(client: client)
     await session.restore()
-    model = SignInModel(session: session)
+    model = SignInViewModel(session: session)
   }
 
   @Test func startsAtTheEmailStep() {

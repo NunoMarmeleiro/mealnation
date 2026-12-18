@@ -2,21 +2,12 @@ import Foundation
 import Session
 import Supabase
 
-/// `SessionClient` on supabase-swift. The session is stored in the Keychain by default, so it
-/// survives app launches; supabase-swift refreshes it when it expires.
+/// `SessionClient` on supabase-swift, which stores the session and refreshes it when it expires.
 public final class SupabaseSessionClient: SessionClient {
-  /// The shared client, also for table reads and writes under RLS.
-  public let supabase: SupabaseClient
+  private let supabase: SupabaseClient
 
-  public init(
-    config: SupabaseConfig,
-    storage: any AuthLocalStorage = AuthClient.Configuration.defaultLocalStorage
-  ) {
-    supabase = SupabaseClient(
-      supabaseURL: config.url,
-      supabaseKey: config.publishableKey,
-      options: SupabaseClientOptions(
-        auth: .init(storage: storage, emitLocalSessionAsInitialSession: true)))
+  public init(connection: SupabaseConnection) {
+    supabase = connection.client
   }
 
   /// Reads the stored session without refreshing it, so a launch offline or with an expired
