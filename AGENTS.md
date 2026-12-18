@@ -48,7 +48,7 @@ Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `
 - **Client → Postgres** (supabase-swift) for reads and simple single-table writes under RLS. An action that involves a decision or several tables is a Postgres function called by RPC; direct writes to the columns it controls are revoked.
 - **Client → `api` Edge Function** only for what calls an LLM or external service. It makes no business decisions and returns proposals. Every route except `/api/health` and `/api/openapi.json` sits behind the auth middleware and uses the caller-scoped client. Any use of the admin client carries a comment saying why.
 - **`api` owns the contract**: routes are Zod-defined in `app.ts`; clients generate from `contracts/openapi.json`.
-- **iOS app target is a shell** (`MealNationApp`, `RootView`). All other Swift code lives in `MealNationKit`, one SPM target per feature plus `Domain`, which depends on nothing, and `SupabaseBackend`, the only target that knows supabase-swift.
+- **iOS app target is a shell** (`MealNationApp`, `RootView`). All other Swift code lives in `MealNationKit`, one SPM target per feature plus shared targets such as `Domain`, which depends on nothing, and `SupabaseBackend`, the only one that knows supabase-swift.
 - **iOS features**: View → `…ViewModel` → repository protocol owned by the feature, implemented in `SupabaseBackend`. Features never import each other; the shell connects them ([iOS app](docs/architecture.md#ios-app)).
 
 ## Definition of done

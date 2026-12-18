@@ -15,7 +15,7 @@ The rules are in [architecture.md](docs/architecture.md); these are the breaks a
 
 - **A rule in the wrong place**: a business decision in Swift or the `api` function, or a trigger or function where an earlier tool in [the list](docs/architecture.md#where-a-rule-goes) would do.
 - **A way around a function**: clients can still write a column that a function controls.
-- **An unsafe definer function**: no fixed `search_path`, no check of its own that the caller may act on the household, or executable by more than signed-in users.
+- **An unsafe definer function in `public`**: no fixed `search_path`, no check of its own that the caller may act on the household, or executable by more than signed-in users.
 - **A leaking backend**: a Supabase, row or generated type in a View or ViewModel, or database text shown to the user.
 - **Coupled features**: one feature module importing another.
 - **A misleading name**: `…ViewModel` is one screen's state, `…Store` is app-wide state. Database names follow [ADR-0017](docs/adr/0017-business-rules-in-postgres.md).

@@ -184,15 +184,20 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  -- A retry after a lost response finds the copied meals and stops here.
+  if exists (
+    select 1 from public.planned_meals m
+    where m.household_id = copy_week.household_id
+      and m.date >= to_week and m.date < to_week + 7
+  ) then
+    raise exception 'week_not_empty' using detail = 'the target week already has planned meals';
+  end if;
+
   insert into public.planned_meals (household_id, date, slot, portions, recipe_id)
   select m.household_id, m.date + (to_week - from_week), m.slot, m.portions, m.recipe_id
   from public.planned_meals m
   where m.household_id = copy_week.household_id
     and m.date >= from_week and m.date < from_week + 7;
-
-  if not found then
-    raise exception 'week_is_empty' using detail = 'no planned meals in the source week';
-  end if;
 end;
 $$;
 
@@ -200,7 +205,7 @@ revoke execute on function public.copy_week(uuid, date, date) from public, anon;
 grant execute on function public.copy_week(uuid, date, date) to authenticated;
 ```
 
-It runs with the caller's rights, so RLS keeps it inside the user's households. It needs no definer rights because it writes only what the user may write directly. `week_is_empty` is there to show the error path; #13 decides what is really refused.
+It runs with the caller's rights, so RLS keeps it inside the user's households. It needs no definer rights because it writes only what the user may write directly. The database creates these rows, so app-generated IDs cannot stop a retry from copying the week twice; the check for a filled week does. #13 decides the real rule, including whether a week that already has meals can be copied into.
 
 **Feature module.** The protocol and the ViewModel know nothing about Supabase:
 
@@ -210,19 +215,29 @@ public protocol WeekPlanRepository: Sendable {
   func copyWeek(householdID: UUID, from: Date, to: Date) async throws
 }
 
-public enum WeekPlanError: Error { case weekIsEmpty, failed }
+public enum WeekPlanError: Error { case weekNotEmpty, failed }
 
 // In WeekPlanViewModel, an @MainActor @Observable class:
 public func copyLastWeek() async {
   do {
     try await repository.copyWeek(householdID: householdID, from: lastWeek, to: week)
     await load()
-  } catch WeekPlanError.weekIsEmpty {
-    errorMessage = "Last week has no meals to copy."
+  } catch WeekPlanError.weekNotEmpty {
+    await load()
+    errorMessage = "This week already has meals."
   } catch {
     errorMessage = "Couldn't copy last week. Check your connection and try again."
   }
 }
+```
+
+The View shows that state and passes on taps. `.task` runs each time the screen appears, so it always reloads:
+
+```swift
+// In WeekPlanView:
+List(viewModel.plannedMeals) { meal in PlannedMealRow(meal: meal) }
+  .task { await viewModel.load() }
+  .toolbar { Button("Copy last week") { Task { await viewModel.copyLastWeek() } } }
 ```
 
 **`SupabaseBackend`.** The only place that knows the function's name and its codes:
@@ -230,20 +245,22 @@ public func copyLastWeek() async {
 ```swift
 func copyWeek(householdID: UUID, from: Date, to: Date) async throws {
   do {
-    // CopyWeekParams is a private Encodable type with the SQL parameter names.
-    let params = CopyWeekParams(householdID: householdID, from: from, to: to)
+    // Private Encodable type with the SQL parameter names; its days are "yyyy-MM-dd" strings.
+    let params = CopyWeekParams(householdID: householdID, from: day(from), to: day(to))
     try await supabase.rpc("copy_week", params: params).execute()
-  } catch let error as PostgrestError where error.message == "week_is_empty" {
-    throw WeekPlanError.weekIsEmpty
+  } catch let error as PostgrestError where error.message == "week_not_empty" {
+    throw WeekPlanError.weekNotEmpty
   } catch {
     throw WeekPlanError.failed
   }
 }
 ```
 
+`day(_:)` formats the date in the user's calendar. supabase-swift sends a plain `Date` as a UTC timestamp, so midnight in a Portuguese summer would reach a SQL `date` as the day before.
+
 **App shell.** It creates `SupabaseWeekPlanRepository` with the shared connection and passes it to the ViewModel. It also passes in the recipe picker from the recipes feature, because `PlanFeature` may not import that module.
 
-**Tests.** pgTAP: the copy lands on the same weekdays and slots, and a user cannot copy another household's week. Swift Testing with a fake repository: after `copyLastWeek()` the ViewModel shows the new meals, or the right message.
+**Tests.** pgTAP: the copy lands on the same weekdays and slots, a second copy adds nothing, and a user cannot copy another household's week. Swift Testing with a fake repository: after `copyLastWeek()` the ViewModel shows the new meals, or the right message.
 
 ## AI pipeline
 

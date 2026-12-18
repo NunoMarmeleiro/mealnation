@@ -24,7 +24,7 @@ View → ViewModel → repository protocol ← SupabaseBackend → Postgres
 - **Use cases**: no use-case layer by default. Add one only when the app itself coordinates several steps, or two ViewModels need the same logic.
 - **Validation and errors**: Swift validates input for quick feedback only; the database has the final say. `SupabaseBackend` turns known error codes into the feature's Swift errors, and anything else into a general failure. The ViewModel chooses the words the user sees.
 - **Fresh data**: screens reload when they appear.
-- **Retries**: the app generates the IDs of what it creates, so a retry cannot create a second row.
+- **Retries**: the app generates the IDs of what it creates, so a retry cannot create a second row. A Postgres function that creates rows itself needs its own guard against a retry.
 - **Offline**: the cache ([ADR-0013](0013-online-first-offline-cache.md)) sits behind the repository protocol in its own module. ViewModels learn only that data may be out of date.
 
 ## Consequences
