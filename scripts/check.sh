@@ -70,7 +70,8 @@ check_db() {
   step "db: reset (migrations + seed)" supabase db reset
   step "db: migrations match supabase/schemas" \
     supabase db schema declarative sync --exit-code --strict-coverage
-  step "db: schema lint" supabase db lint --fail-on error
+  # Only our schemas: Supabase's own can fail the lint after a CLI update.
+  step "db: schema lint" supabase db lint --schema public,private --fail-on error
   step "db: pgTAP tests" supabase test db
 }
 
