@@ -1,0 +1,6 @@
+# swift-openapi-generator reads this beside openapi.json; see Package.swift.
+generate:
+  - types
+  - client
+accessModifier: public
+namingStrategy: idiomatic

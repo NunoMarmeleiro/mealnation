@@ -1,10 +1,12 @@
 import Domain
 import Session
+import Settings
 import SwiftUI
 
 /// App shell: sign-in until there is a session, then the tabs.
 struct RootView: View {
   let session: SessionStore
+  let profiles: any ProfileRepository
 
   var body: some View {
     switch session.state {
@@ -14,7 +16,7 @@ struct RootView: View {
     case .signedOut:
       SignInView(session: session)
     case .signedIn:
-      Tabs(session: session)
+      Tabs(session: session, profiles: profiles)
     }
   }
 }
@@ -23,6 +25,7 @@ struct RootView: View {
 /// second pillar (ADR-0015).
 private struct Tabs: View {
   let session: SessionStore
+  let profiles: any ProfileRepository
 
   var body: some View {
     TabView {
@@ -48,8 +51,9 @@ private struct Tabs: View {
       }
       Tab("Settings", systemImage: "gearshape") {
         NavigationStack {
-          List { SignOutButton(session: session) }
-            .navigationTitle("Settings")
+          SettingsView(repository: profiles) {
+            Section { SignOutButton(session: session) }
+          }
         }
       }
     }

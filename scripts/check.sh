@@ -93,9 +93,11 @@ check_ios() {
   step "ios: comment length" scripts/check_comments.sh apps/ios
   step "ios: swift format" swift format lint --strict -r apps/ios/MealNation apps/ios/Packages
   step "ios: xcodegen" bash -c 'cd apps/ios && xcodegen generate --quiet'
+  # The plugin is swift-openapi-generator, which builds APIClient from contracts/openapi.json.
   step "ios: build app + tests on $IOS_SIMULATOR" \
     xcodebuild -quiet test -project apps/ios/MealNation.xcodeproj -scheme MealNation \
-    -destination "platform=iOS Simulator,name=$IOS_SIMULATOR" CODE_SIGNING_ALLOWED=NO
+    -destination "platform=iOS Simulator,name=$IOS_SIMULATOR" CODE_SIGNING_ALLOWED=NO \
+    -skipPackagePluginValidation
 }
 
 areas=("$@")

@@ -44,7 +44,7 @@ flowchart LR
 | Component | Tech | Responsibility |
 |---|---|---|
 | iOS app | Swift 6, SwiftUI, `@Observable`, iOS 18+ | Screens (weekly calendar first), camera and barcode capture, review screens for AI proposals, offline cache |
-| `MealNationKit` | Local Swift package | All app code except the app shell: `Domain`, `Session` (sign-in) and `SupabaseBackend` now; later one module per feature plus `APIClient` |
+| `MealNationKit` | Local Swift package | All app code except the app shell: `Domain`, `Session` (sign-in), `Settings`, `APIClient` and `SupabaseBackend` now; later one module per feature |
 | Postgres | Supabase | Source of truth; all business rules; RLS isolates households |
 | Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI and external data lookups, returned as proposals; contract owner |
 | Android app (M10) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
@@ -56,7 +56,9 @@ Two paths, chosen by what the operation does ([ADR-0017](adr/0017-business-rules
 1. **Direct (supabase-swift → Postgres)**: everything that only touches our own data. Reads and simple single-table writes are protected by constraints and RLS: reading the week's planned meals, editing a diet profile. An action that involves a decision or several tables is a Postgres function called by RPC: `record_stock_movement`, `save_recipe`, cooking with deductions.
 2. **API (`/functions/v1/api/*`)**: anything that calls an LLM or an external service: importing a recipe, generating a plan or a prep timeline, scanning a photo. It makes no business decisions and returns proposals; saving a confirmed proposal takes path 1.
 
-Every API route except `/api/health` and `/api/openapi.json` sits behind the Supabase auth middleware, so `c.var.supabase` is the caller-scoped client and RLS still applies. Use the Hono bridge from the [@supabase/server framework guide](https://supabase.com/docs/reference/server/frameworks#hono) (`toHono([withRequiredClaims(), withSupabaseClient()])`) and add it with the first user route (M1). The admin client is only for work that truly needs to bypass RLS, with a comment saying why.
+One exception: `GET /api/me` (#5) is a plain read kept as the deliberate probe of the API path (token, auth middleware, caller-scoped client, generated client). Plain reads take path 1; don't copy it.
+
+Every API route except `/api/health` and `/api/openapi.json` sits behind the Supabase auth middleware, so `c.var.supabase` is the caller-scoped client and RLS still applies. Use the Hono bridge from the [@supabase/server framework guide](https://supabase.com/docs/reference/server/frameworks#hono) (`toHono([withRequiredClaims(), withSupabaseClient()])`, copied into `supabase/functions/api/hono_bridge.ts`); register public routes above it in `app.ts`, because Hono applies middleware only to routes registered after it. The admin client is only for work that truly needs to bypass RLS, with a comment saying why.
 
 ## Where a rule goes
 
@@ -103,7 +105,7 @@ There is no controller or service layer of ours between the app and the database
 
 ## Contract
 
-`supabase/functions/api/app.ts` defines routes with Zod schemas → `deno task openapi` writes `contracts/openapi.json` → the iOS `APIClient` module generates its client with Apple's `swift-openapi-generator` (set up in M1) → Android generates from the same file. CI fails if the committed contract is stale ([ADR-0007](adr/0007-contract-first-openapi.md)).
+`supabase/functions/api/app.ts` defines routes with Zod schemas → `deno task openapi` writes `contracts/openapi.json` → the iOS `APIClient` module generates its client at build time with Apple's `swift-openapi-generator` plugin, from a symlink to that file, so there is no second copy (Xcode asks once to trust the plugin; `scripts/check.sh` passes `-skipPackagePluginValidation`) → Android generates from the same file. CI fails if the committed contract is stale ([ADR-0007](adr/0007-contract-first-openapi.md)).
 
 ## Data model
 

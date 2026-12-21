@@ -27,6 +27,8 @@ targets:
       - package: MealNationKit
         product: Session
       - package: MealNationKit
+        product: Settings
+      - package: MealNationKit
         product: SupabaseBackend
     info:
       path: MealNation/Info.plist
@@ -48,5 +50,7 @@ schemes:
       targets:
         - package: MealNationKit/DomainTests
         - package: MealNationKit/SessionTests
-        # Skipped unless SUPABASE_INTEGRATION=1; run it with `swift test` in the package.
+        - package: MealNationKit/SettingsTests
+        - package: MealNationKit/APIClientTests
+        # Sign-in tests skip unless SUPABASE_INTEGRATION=1; the api mapping tests always run.
         - package: MealNationKit/SupabaseBackendTests

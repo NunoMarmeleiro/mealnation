@@ -13,7 +13,7 @@ struct SignInFlowTests {
     publishableKey: "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH")
   static let mailpit = URL(string: "http://127.0.0.1:54324")!
 
-  struct Membership: Decodable {
+  struct MemberRow: Decodable {
     let role: String
     let joinedAt: Date?
     enum CodingKeys: String, CodingKey {
@@ -32,9 +32,9 @@ struct SignInFlowTests {
     let code = try await Self.latestCode(sentTo: email)
     let userID = try await auth.verify(email: email, code: code)
 
-    let memberships: [Membership] = try await connection.client.from("household_members")
+    let members: [MemberRow] = try await connection.client.from("household_members")
       .select("role, joined_at").execute().value
-    #expect(memberships.map(\.role) == ["owner"])
+    #expect(members.map(\.role) == ["owner"])
 
     // The next launch finds the stored session.
     let relaunched = SupabaseSessionClient(
