@@ -18,7 +18,7 @@ View → ViewModel → repository protocol ← SupabaseBackend → Postgres
 
 - **Modules**: one per feature, sliced by domain boundary ([ADR-0017](0017-business-rules-in-postgres.md)), not by technical layer. Types shared by features live in `Domain`, which depends on nothing.
 - **Between features**: features never import each other. The app shell connects them, for example by passing a recipe picker into the week view.
-- **Data access**: each feature owns small repository protocols. One `SupabaseBackend` module implements them. Its row types are private and are mapped to `Domain` types, so Supabase and generated types never reach a View or ViewModel.
+- **Data access**: each feature owns small repository protocols. One `SupabaseBackend` module implements them. Its row types are private and are mapped to `Domain` types, so Supabase and generated types never reach a View or ViewModel. A repository that calls the `api` Edge Function also lives in `SupabaseBackend`: it uses the `APIClient` module, which holds only the client generated from `contracts/openapi.json` and takes the session token from `SupabaseBackend` (decided in #5).
 - **Connection**: the shell creates the only Supabase connection and passes it to every repository, so all of them act as the same signed-in user.
 - **State**: `…ViewModel` holds one screen's state; `…Store` holds app-wide state, such as the session and current household.
 - **Use cases**: no use-case layer by default. Add one only when the app itself coordinates several steps, or two ViewModels need the same logic.
