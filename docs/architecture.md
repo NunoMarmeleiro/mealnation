@@ -44,7 +44,7 @@ flowchart LR
 | Component | Tech | Responsibility |
 |---|---|---|
 | iOS app | Swift 6, SwiftUI, `@Observable`, iOS 18+ | Screens (weekly calendar first), camera and barcode capture, review screens for AI proposals, offline cache |
-| `MealNationKit` | Local Swift package | All app code except the app shell: `Domain`, `Session` (sign-in) and `SupabaseBackend` now; later one module per feature plus `APIClient` |
+| `MealNationKit` | Local Swift package | All app code except the app shell: `Domain`, `Session` (sign-in), `Settings`, `APIClient` and `SupabaseBackend` now; later one module per feature |
 | Postgres | Supabase | Source of truth; all business rules; RLS isolates households |
 | Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI and external data lookups, returned as proposals; contract owner |
 | Android app (M10) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
@@ -103,7 +103,7 @@ There is no controller or service layer of ours between the app and the database
 
 ## Contract
 
-`supabase/functions/api/app.ts` defines routes with Zod schemas → `deno task openapi` writes `contracts/openapi.json` → the iOS `APIClient` module generates its client with Apple's `swift-openapi-generator` (set up in M1) → Android generates from the same file. CI fails if the committed contract is stale ([ADR-0007](adr/0007-contract-first-openapi.md)).
+`supabase/functions/api/app.ts` defines routes with Zod schemas → `deno task openapi` writes `contracts/openapi.json` → the iOS `APIClient` module generates its client at build time with Apple's `swift-openapi-generator` plugin, from a symlink to that file, so there is no second copy (Xcode asks once to trust the plugin; `scripts/check.sh` passes `-skipPackagePluginValidation`) → Android generates from the same file. CI fails if the committed contract is stale ([ADR-0007](adr/0007-contract-first-openapi.md)).
 
 ## Data model
 
