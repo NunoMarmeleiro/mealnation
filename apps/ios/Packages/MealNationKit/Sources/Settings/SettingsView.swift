@@ -17,10 +17,10 @@ public struct SettingsView<Footer: View>: View {
       Section("Profile") {
         LabeledContent("Name", value: viewModel.displayName)
       }
-      if let memberships = viewModel.user?.memberships {
+      if let households = viewModel.user?.households {
         Section("Households") {
-          ForEach(memberships, id: \.householdID) { membership in
-            LabeledContent("Household", value: membership.role.title)
+          ForEach(households, id: \.householdID) { member in
+            LabeledContent("Household", value: member.role.title)
           }
         }
       }

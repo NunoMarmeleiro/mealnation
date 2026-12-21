@@ -1,20 +1,23 @@
 import Domain
 import Settings
 
-/// Answers with `user`, or throws when `user` is nil.
+/// Answers with `user`, or throws `failure` when `user` is nil.
 actor FakeProfileRepository: ProfileRepository {
-  struct Failure: Error {}
-
   var user: SignedInUser?
+  var failure: ProfileError
 
-  init(user: SignedInUser?) {
+  init(user: SignedInUser?, failure: ProfileError = .failed) {
     self.user = user
+    self.failure = failure
   }
 
-  func setUser(_ user: SignedInUser?) { self.user = user }
+  func setUser(_ user: SignedInUser?, failure: ProfileError = .failed) {
+    self.user = user
+    self.failure = failure
+  }
 
-  func signedInUser() async throws -> SignedInUser {
-    guard let user else { throw Failure() }
+  func signedInUser() async throws(ProfileError) -> SignedInUser {
+    guard let user else { throw failure }
     return user
   }
 }

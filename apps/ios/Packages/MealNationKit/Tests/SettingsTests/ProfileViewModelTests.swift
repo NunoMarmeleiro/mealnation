@@ -6,7 +6,7 @@ import Testing
 @MainActor @Suite struct ProfileViewModelTests {
   let ada = SignedInUser(
     profile: Profile(id: UUID(), name: "Ada"),
-    memberships: [Membership(householdID: UUID(), role: .owner)])
+    households: [Member(householdID: UUID(), role: .owner)])
 
   @Test func showsTheSignedInUserOnceLoaded() async {
     let viewModel = ProfileViewModel(repository: FakeProfileRepository(user: ada))
@@ -20,6 +20,26 @@ import Testing
     await viewModel.load()
     #expect(viewModel.user == nil)
     #expect(viewModel.errorMessage != nil)
+  }
+
+  @Test func explainsASignedOutLoadDifferentlyFromAFailure() async {
+    let signedOut = ProfileViewModel(
+      repository: FakeProfileRepository(user: nil, failure: .signedOut))
+    let failed = ProfileViewModel(repository: FakeProfileRepository(user: nil, failure: .failed))
+    await signedOut.load()
+    await failed.load()
+    #expect(signedOut.errorMessage != nil)
+    #expect(failed.errorMessage != nil)
+    #expect(signedOut.errorMessage != failed.errorMessage)
+  }
+
+  @Test func forgetsTheLastUserOnceSignedOut() async {
+    let repository = FakeProfileRepository(user: ada)
+    let viewModel = ProfileViewModel(repository: repository)
+    await viewModel.load()
+    await repository.setUser(nil, failure: .signedOut)
+    await viewModel.load()
+    #expect(viewModel.user == nil)
   }
 
   @Test func keepsTheLastUserWhenAReloadFails() async {
@@ -44,7 +64,7 @@ import Testing
 
   @Test(arguments: [nil, "", "  "])
   func namesAnUnnamedProfile(name: String?) async {
-    let user = SignedInUser(profile: Profile(id: UUID(), name: name), memberships: [])
+    let user = SignedInUser(profile: Profile(id: UUID(), name: name), households: [])
     let viewModel = ProfileViewModel(repository: FakeProfileRepository(user: user))
     await viewModel.load()
     #expect(viewModel.displayName == "No name yet")

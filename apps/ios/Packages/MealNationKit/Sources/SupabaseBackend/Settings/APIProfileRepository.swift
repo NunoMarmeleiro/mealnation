@@ -5,16 +5,6 @@ import Settings
 
 /// `ProfileRepository` on `GET /api/me`. Generated types stop here (ADR-0018).
 public struct APIProfileRepository: ProfileRepository {
-  /// A response the contract allows but the app has no words for yet, such as 401.
-  struct UnexpectedResponse: Error {
-    let statusCode: Int
-  }
-
-  /// An ID in the response that is not a UUID, which the contract promises it is.
-  struct InvalidID: Error {
-    let value: String
-  }
-
   private let api: Client
 
   public init(connection: SupabaseConnection) {
@@ -25,25 +15,36 @@ public struct APIProfileRepository: ProfileRepository {
     self.api = api
   }
 
-  public func signedInUser() async throws -> SignedInUser {
-    switch try await api.getMe() {
+  /// A 401 means signed out (ADR-0018: known errors to the feature's error, the rest to `.failed`).
+  public func signedInUser() async throws(ProfileError) -> SignedInUser {
+    let response: Operations.GetMe.Output
+    do {
+      response = try await api.getMe()
+    } catch {
+      throw .failed
+    }
+    switch response {
     case .ok(let ok):
-      return try SignedInUser(try ok.body.json)
+      guard let body = try? ok.body.json, let user = SignedInUser(body) else { throw .failed }
+      return user
     case .unauthorized:
-      throw UnexpectedResponse(statusCode: 401)
-    case .undocumented(let statusCode, _):
-      throw UnexpectedResponse(statusCode: statusCode)
+      throw .signedOut
+    case .notFound, .internalServerError, .undocumented:
+      throw .failed
     }
   }
 }
 
 extension SignedInUser {
-  fileprivate init(_ response: Components.Schemas.MeResponse) throws {
-    self.init(
-      profile: Profile(id: try uuid(response.profile.id), name: response.profile.name),
-      memberships: try response.households.map {
-        Membership(householdID: try uuid($0.id), role: HouseholdRole($0.role))
-      })
+  /// Nil when an ID is not a UUID, which the contract promises it is.
+  fileprivate init?(_ response: Components.Schemas.MeResponse) {
+    guard let profileID = UUID(uuidString: response.profile.id) else { return nil }
+    var households: [Member] = []
+    for household in response.households {
+      guard let id = UUID(uuidString: household.id) else { return nil }
+      households.append(Member(householdID: id, role: HouseholdRole(household.role)))
+    }
+    self.init(profile: Profile(id: profileID, name: response.profile.name), households: households)
   }
 }
 
@@ -54,9 +55,4 @@ extension HouseholdRole {
     case .member: self = .member
     }
   }
-}
-
-private func uuid(_ value: String) throws -> UUID {
-  guard let id = UUID(uuidString: value) else { throw APIProfileRepository.InvalidID(value: value) }
-  return id
 }

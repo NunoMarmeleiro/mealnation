@@ -21,9 +21,21 @@ public struct SupabaseConnection: Sendable {
       supabaseKey: config.publishableKey,
       options: SupabaseClientOptions(
         auth: .init(storage: storage, emitLocalSessionAsInitialSession: true)))
-    // `session` refreshes an expired access token first, and throws when nobody is signed in.
     api = Client(serverURL: config.url.appending(path: "functions/v1")) { [client] in
-      try await client.auth.session.accessToken
+      try await Self.accessToken(of: client)
+    }
+  }
+
+  /// The signed-in user's access token, refreshed first if expired; nil when nobody is signed in.
+  package func accessToken() async throws -> String? {
+    try await Self.accessToken(of: client)
+  }
+
+  private static func accessToken(of client: SupabaseClient) async throws -> String? {
+    do {
+      return try await client.auth.session.accessToken
+    } catch AuthError.sessionMissing {
+      return nil
     }
   }
 }

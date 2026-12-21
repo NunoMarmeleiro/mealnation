@@ -3,6 +3,7 @@ import Domain
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime
+import Settings
 import SupabaseBackend
 import Testing
 
@@ -30,24 +31,34 @@ import Testing
       user
         == SignedInUser(
           profile: Profile(id: profileID, name: nil),
-          memberships: [
-            Membership(
+          households: [
+            Member(
               householdID: UUID(uuidString: "0b6c1f7e-2a3d-4e5f-8a9b-0c1d2e3f4a5b")!, role: .owner),
-            Membership(
+            Member(
               householdID: UUID(uuidString: "9e8d7c6b-5a49-4382-8170-6f5e4d3c2b1a")!, role: .member),
           ]))
   }
 
-  @Test func failsWithoutAValidToken() async {
+  @Test func isSignedOutWithoutAValidToken() async {
     let repository = repository(
       status: .unauthorized, json: #"{"message": "Invalid JWT", "code": "INVALID_JWT"}"#)
-    await #expect(throws: (any Error).self) { try await repository.signedInUser() }
+    await #expect(throws: ProfileError.signedOut) { try await repository.signedInUser() }
+  }
+
+  @Test(arguments: [
+    (HTTPResponse.Status.notFound, #"{"message": "No profile", "code": "PROFILE_NOT_FOUND"}"#),
+    (.internalServerError, #"{"message": "Failed", "code": "PROFILE_READ_FAILED"}"#),
+    (.badGateway, "<html>bad gateway</html>"),
+  ])
+  func failsOnAnyOtherError(status: HTTPResponse.Status, json: String) async {
+    let repository = repository(status: status, json: json)
+    await #expect(throws: ProfileError.failed) { try await repository.signedInUser() }
   }
 
   @Test func failsOnAnIDThatIsNotAUUID() async {
     let repository = repository(
       status: .ok, json: #"{"profile": {"id": "nope", "name": "Ada"}, "households": []}"#)
-    await #expect(throws: (any Error).self) { try await repository.signedInUser() }
+    await #expect(throws: ProfileError.failed) { try await repository.signedInUser() }
   }
 }
 
