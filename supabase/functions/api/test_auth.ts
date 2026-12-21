@@ -5,7 +5,8 @@ const encode = (value: unknown) => b64url(new TextEncoder().encode(JSON.stringif
 
 export interface SigningKey {
   jwks: { keys: JsonWebKey[] };
-  sign(sub: string): Promise<string>;
+  /** A token for `sub`; `expiresIn` seconds from now (negative for an expired one), default an hour. */
+  sign(sub: string, options?: { expiresIn?: number }): Promise<string>;
 }
 
 export async function newSigningKey(kid: string): Promise<SigningKey> {
@@ -16,15 +17,15 @@ export async function newSigningKey(kid: string): Promise<SigningKey> {
   const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
   return {
     jwks: { keys: [{ ...publicJwk, kid, alg: "ES256", use: "sig" } as JsonWebKey] },
-    async sign(sub) {
+    async sign(sub, { expiresIn = 3600 } = {}) {
       const now = Math.floor(Date.now() / 1000);
       const header = encode({ alg: "ES256", typ: "JWT", kid });
       const payload = encode({
         sub,
         role: "authenticated",
         aud: "authenticated",
-        iat: now,
-        exp: now + 3600,
+        iat: Math.min(now, now + expiresIn - 60),
+        exp: now + expiresIn,
       });
       const signature = await crypto.subtle.sign(
         { name: "ECDSA", hash: "SHA-256" },

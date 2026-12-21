@@ -52,23 +52,30 @@ app.openAPIRegistry.registerComponent("securitySchemes", "bearerAuth", {
   description: "The signed-in user's Supabase access token.",
 });
 
-const ErrorResponse = z
+/** What every error response carries, including the auth middleware's 401. */
+export const ErrorResponse = z
   .object({ message: z.string(), code: z.string() })
   .openapi("ErrorResponse");
+
+const errorContent = { "application/json": { schema: ErrorResponse } };
+
+const HouseholdRole = z.enum(["owner", "member"]);
 
 type ProfileRow = {
   id: string;
   name: string | null;
-  household_members: { household_id: string; role: "owner" | "member" }[];
+  household_members: { household_id: string; role: z.infer<typeof HouseholdRole> }[];
 };
 
 const MeResponse = z
   .object({
     profile: z.object({ id: z.uuid(), name: z.string().nullable() }),
-    households: z.array(z.object({ id: z.uuid(), role: z.enum(["owner", "member"]) })),
+    households: z.array(z.object({ id: z.uuid(), role: HouseholdRole })),
   })
   .openapi("MeResponse");
 
+// The deliberate API path probe from #5, an exception to "api only for LLM or external services".
+// Plain reads go direct to Postgres; don't copy this (docs/architecture.md#request-paths).
 app.openapi(
   createRoute({
     method: "get",
@@ -80,10 +87,9 @@ app.openapi(
         description: "The caller's profile and the households they are a member of",
         content: { "application/json": { schema: MeResponse } },
       },
-      401: {
-        description: "No valid user token",
-        content: { "application/json": { schema: ErrorResponse } },
-      },
+      401: { description: "No valid user token", content: errorContent },
+      404: { description: "The caller has no profile", content: errorContent },
+      500: { description: "Reading the caller's profile failed", content: errorContent },
     },
   }),
   async (c) => {
@@ -93,7 +99,14 @@ app.openapi(
       .select("id, name, household_members(household_id, role)")
       .eq("id", jwtClaims.sub)
       .single<ProfileRow>();
-    if (error) throw new Error(`reading the caller's profile failed: ${error.message}`);
+    // PostgREST's code for `.single()` finding no row: no profile visible to the caller.
+    if (error?.code === "PGRST116") {
+      return c.json({ message: "You have no profile", code: "PROFILE_NOT_FOUND" }, 404);
+    }
+    if (error) {
+      console.error("reading the caller's profile failed", error);
+      return c.json({ message: "Reading your profile failed", code: "PROFILE_READ_FAILED" }, 500);
+    }
     return c.json({
       profile: { id: data.id, name: data.name },
       households: data.household_members.map((m) => ({ id: m.household_id, role: m.role })),
