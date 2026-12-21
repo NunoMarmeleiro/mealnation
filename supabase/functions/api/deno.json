@@ -2,6 +2,7 @@
   "imports": {
     "@supabase/functions-js": "jsr:@supabase/functions-js@^2",
     "@supabase/server": "npm:@supabase/server@^1",
+    "@supabase/middleware": "npm:@supabase/middleware@^1",
     "hono": "npm:hono@^5",
     "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",
     "zod": "npm:zod@^4",
