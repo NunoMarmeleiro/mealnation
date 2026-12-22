@@ -6,7 +6,9 @@
 # Env:   IOS_SIMULATOR   simulator name for the iOS tests (default "iPhone 16 Pro")
 #
 # A missing prerequisite (Xcode not selected, Docker down, simulator absent) is a failure, never a
-# skip. The db area runs `supabase db reset`, which wipes the local database.
+# skip. The db area runs `supabase db reset`, which wipes the local database. In a linked git worktree
+# it runs on a Supabase stack of its own instead, removed afterwards, so the main checkout's stack
+# is untouched and several worktrees can be checked at once.
 set -uo pipefail # no -e: run every step so one run reports every failure
 
 cd "$(dirname "$0")/.." || exit 2
@@ -63,6 +65,67 @@ check_backend() {
     bash -c 'cd supabase/functions/api && deno task check'
 }
 
+stack_dir="" # set in a linked worktree: the directory whose supabase/ describes its own stack
+sb() { supabase ${stack_dir:+--workdir "$stack_dir"} "$@"; }
+
+# lock_slot <lock file>: fails if another run holds it. The lock belongs to fd 9, not to perl, so it
+# lasts until this script closes fd 9 or ends, even if killed.
+lock_slot() {
+  exec 9>"$1" || return 1
+  perl -MFcntl=:flock -e 'open(F, ">&=", 9) && flock(F, LOCK_EX | LOCK_NB) or exit 1' && return 0
+  exec 9>&-
+  return 1
+}
+
+# Takes a free slot, which decides the project id and ports, and writes a config with them. The copy
+# lives in the shared .git directory, so no tracked file changes.
+own_stack() {
+  local slots slot dir
+  # These override the config file and --workdir.
+  # shellcheck disable=SC2086 # one variable name per word
+  unset ${!SUPABASE_@}
+  slots=$(git rev-parse --path-format=absolute --git-common-dir)/check-db
+  mkdir -p "$slots" || return 1
+  # A slot that is free but still has its directory belongs to a killed run: remove its stack.
+  for slot in {1..20}; do
+    [ -d "$slots/$slot" ] && lock_slot "$slots/$slot.lock" || continue
+    stack_dir=$slots/$slot stack_project=wt$slot-mealnation
+    remove_own_stack || echo "could not remove the leftover stack $stack_project" >&2
+    stack_dir=""
+    exec 9>&-
+  done
+  for slot in {1..20}; do
+    [ ! -d "$slots/$slot" ] && lock_slot "$slots/$slot.lock" && break
+    [ "$slot" -lt 20 ] || { echo "all 20 slots in $slots are in use" >&2 && return 1; }
+  done
+
+  dir=$slots/$slot
+  stack_project=wt$slot-mealnation
+  mkdir "$dir" && cp -R supabase "$dir/" || return 1
+  # Linked-project state and .env files could point the CLI at another project.
+  rm -rf "$dir/supabase/.temp" "$dir/supabase/.branches"
+  find "$dir" -name '.env*' -type f -delete
+  awk -v project="$stack_project" -v port=$((20000 + slot * 100)) '
+    /^ *\/\// { print; next }
+    /^  "project_id": / { sub(/: ".*"/, ": \"" project "\""); found = 1 }
+    /port": [0-9]+/ { sub(/port": [0-9]+/, "port\": " port++) }
+    { print }
+    END { exit !found }
+  ' supabase/config.jsonc >"$dir/supabase/config.jsonc" ||
+    { echo "no project_id to replace in supabase/config.jsonc" >&2 && rm -rf "$dir" && return 1; }
+
+  stack_dir=$dir
+  trap remove_own_stack EXIT
+}
+
+remove_own_stack() {
+  trap - EXIT
+  sb stop --project-id "$stack_project" --no-backup || return 1
+  rm -rf "$stack_dir"
+  stack_dir=""
+  exec 9>&-
+}
+
 check_db() {
   step "db: comment length" scripts/check_comments.sh supabase/schemas supabase/migrations supabase/tests supabase/seed.sql
   prereq "db: supabase CLI installed" "brew install supabase/tap/supabase" has supabase || return
@@ -70,15 +133,20 @@ check_db() {
     "brew upgrade supabase; if yours is newer, change the version in .github/workflows/ci.yml" \
     supabase_matches || return
   prereq "db: Docker running" "start Docker Desktop" docker info || return
-  if ! supabase status >/dev/null 2>&1; then
-    step "db: supabase start" supabase start
+  if [ -f .git ]; then # a file, not a directory, in a linked worktree
+    step "db: a stack for this worktree" own_stack
+    [ -n "$stack_dir" ] || return
   fi
-  step "db: reset (migrations + seed)" supabase db reset
+  if ! sb status >/dev/null 2>&1; then
+    step "db: supabase start" sb start
+  fi
+  step "db: reset (migrations + seed)" sb db reset
   step "db: migrations match supabase/schemas" \
-    supabase db schema declarative sync --exit-code --strict-coverage
+    sb db schema declarative sync --exit-code --strict-coverage
   # Only our schemas: Supabase's own can fail the lint after a CLI update.
-  step "db: schema lint" supabase db lint --schema public,private --fail-on error
-  step "db: pgTAP tests" supabase test db
+  step "db: schema lint" sb db lint --schema public,private --fail-on error
+  step "db: pgTAP tests" sb test db
+  if [ -n "$stack_dir" ]; then step "db: remove this worktree's stack" remove_own_stack; fi
 }
 
 check_ios() {

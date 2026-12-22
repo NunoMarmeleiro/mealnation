@@ -32,6 +32,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 
 ## Known gaps and risks
 
+- In a linked worktree, `scripts/check.sh db` runs on a Supabase stack of its own (`wt<n>-mealnation`, ports from 20000 + 100n) and removes it afterwards; each worktree checked at the same time adds a full set of containers. A run killed with `kill -9` leaves its containers until the next `db` check in any worktree removes them. `supabase` commands typed by hand in a worktree still reach the main checkout's stack.
 - The end-to-end sign-in test (`SupabaseBackendTests`) runs only with `SUPABASE_INTEGRATION=1 swift test` against a running local stack; `scripts/check.sh` and CI skip it. The hosted project needs `enable_confirmations` on and the code email templates set in the dashboard.
 - With only Command Line Tools selected, `swift test` fails on a cold build (`TestingMacros` plugin not found) and passes on a warm one. `scripts/check.sh ios` therefore requires Xcode selected with `xcode-select`.
 - The test-file `ask` rules cover Claude's file tools only; a Bash command that writes a test file isn't caught, and `bypassPermissions` mode skips the prompt.
@@ -44,6 +45,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 
 One line each: what changed and where its details are.
 
+- 2026-12-22: #37 the `db` check area uses its own Supabase stack in a linked worktree (`scripts/check.sh`, Known gaps above).
 - 2026-12-22: #38 `scripts/local_backend.sh` starts the stack and serves `api`, with function output in `.logs/api.log`.
 - 2026-12-21: #5 authenticated `api` path: auth middleware and `GET /api/me`, the generated `APIClient` target with a bearer-token middleware, and the Settings tab showing the profile and household role ([ADR-0018](adr/0018-ios-feature-modules.md)).
 - 2026-12-18: Retro on #27: the Stop hook blocks when git fails, the Supabase CLI is pinned in `ci.yml`, this log is one line per entry.
