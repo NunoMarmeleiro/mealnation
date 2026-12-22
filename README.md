@@ -21,8 +21,7 @@ Prerequisites: Xcode (App Store), Docker Desktop, and `brew install xcodegen den
 ```sh
 # Backend
 cp supabase/functions/.env.example supabase/functions/.env   # add a Gemini key (free at aistudio.google.com)
-supabase start
-supabase functions serve api
+scripts/local_backend.sh   # keeps running; use another terminal for the rest
 curl http://127.0.0.1:54321/functions/v1/api/health
 
 # iOS

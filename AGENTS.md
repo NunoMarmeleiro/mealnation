@@ -22,7 +22,7 @@ Verified 2026-12-12 on macOS with Xcode 27.2, Docker and an iPhone 16 Pro simula
 | Fast Swift loop | `cd apps/ios/Packages/MealNationKit && swift test` |
 | Regenerate the API contract after a route change | `cd supabase/functions/api && deno task openapi` |
 | Regenerate the Xcode project after editing `project.yml` or adding/removing app files | `cd apps/ios && xcodegen generate` |
-| Local backend | `supabase start`, then `supabase functions serve api` |
+| Local backend: starts the stack if needed and serves `api`; function output is also in `.logs/api.log` | `scripts/local_backend.sh` |
 | Change the database: edit `supabase/schemas/`, then generate the migration and read it | `supabase db schema declarative sync --no-apply --name <name>` |
 | Handwritten migration, only for data changes and renames ([ADR-0019](docs/adr/0019-schema-files.md)) | `supabase migration new <name>` |
 

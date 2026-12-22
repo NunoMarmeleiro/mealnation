@@ -1,6 +1,7 @@
 import APIClient
 import Domain
 import Foundation
+import OpenAPIRuntime
 import Settings
 
 /// `ProfileRepository` on `GET /api/me`. Generated types stop here (ADR-0018).
@@ -21,7 +22,7 @@ public struct APIProfileRepository: ProfileRepository {
     do {
       response = try await api.getMe()
     } catch {
-      throw .failed
+      throw ProfileError(requestFailure: error)
     }
     switch response {
     case .ok(let ok):
@@ -29,8 +30,27 @@ public struct APIProfileRepository: ProfileRepository {
       return user
     case .unauthorized:
       throw .signedOut
+    // The gateway answers these itself when `api` is down or silent.
+    case .undocumented(statusCode: 503, _), .undocumented(statusCode: 504, _):
+      throw .serverUnreachable
     case .notFound, .internalServerError, .undocumented:
       throw .failed
+    }
+  }
+}
+
+extension ProfileError {
+  /// Why no response came. The generated client wraps the transport's error in a `ClientError`.
+  fileprivate init(requestFailure error: any Error) {
+    let cause = (error as? ClientError)?.underlyingError ?? error
+    switch (cause as? URLError)?.code {
+    case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff:
+      self = .offline
+    case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .timedOut,
+      .networkConnectionLost:
+      self = .serverUnreachable
+    default:
+      self = .failed
     }
   }
 }

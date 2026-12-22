@@ -6,7 +6,7 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 **M1: Auth + recipes + weekly meal-prep calendar**: start with [F01](features/F01-onboarding-diet-profile.md) (auth, profile, household trigger, foods seed), then manual recipes ([F04](features/F04-recipes.md)) and the week calendar with planned meals ([F05](features/F05-weekly-meal-prep-calendar.md)). The meal-prep calendar is the core; stock comes in M4 ([ADR-0015](adr/0015-meal-prep-core-batches.md)).
 
-Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding); each adds its own tables to the schema files with pgTAP tests. By hand: type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the M1 sign-in item; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
+Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding); each adds its own tables to the schema files with pgTAP tests. By hand: run `scripts/local_backend.sh` (function output is also in `.logs/api.log`), type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the M1 sign-in item; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
 
 ## Milestones
 
@@ -46,6 +46,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 One line each: what changed and where its details are.
 
 - 2026-12-22: #37 the `db` check area uses its own Supabase stack in a linked worktree (`scripts/check.sh`, Known gaps above).
+- 2026-12-22: #38 `scripts/local_backend.sh` starts the stack and serves `api`, with function output in `.logs/api.log`.
 - 2026-12-21: #5 authenticated `api` path: auth middleware and `GET /api/me`, the generated `APIClient` target with a bearer-token middleware, and the Settings tab showing the profile and household role ([ADR-0018](adr/0018-ios-feature-modules.md)).
 - 2026-12-18: Retro on #27: the Stop hook blocks when git fails, the Supabase CLI is pinned in `ci.yml`, this log is one line per entry.
 - 2026-12-18: #27 architecture: business rules in Postgres ([ADR-0017](adr/0017-business-rules-in-postgres.md)), iOS feature modules ([ADR-0018](adr/0018-ios-feature-modules.md)), schema files ([ADR-0019](adr/0019-schema-files.md)). PRs #28 to #32.
