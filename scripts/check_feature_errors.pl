@@ -37,12 +37,16 @@ sub code_of {
   return $code;
 }
 
-# The names of the error types the code declares.
+# The names of the error types a module declares, given all its code. The conformance may be in an
+# extension, but the type itself must be the module's own.
 sub error_types {
-  my $code = shift;
+  my ($module, $code) = @_;
+  my $kind = qr/\b(?:enum|struct|class|actor)\s+/;
+  my %declared = map { $_ => 1 } $code =~ /$kind(\w+)/g;
   my @names;
-  while ($code =~ /\b(?:enum|struct|class|actor)\s+(\w+)\s*:([^{]*)\{/g) {
+  while ($code =~ /(?:$kind|\bextension\s+(?:\Q$module\E\s*\.\s*)?)(\w+)\s*:([^{]*)\{/g) {
     my ($name, $conformances) = ($1, $2);
+    next unless $declared{$name};
     push @names, $name if grep { /^\s*(?:\S+\s+)*(?:Swift\.)?(?:Error|LocalizedError)\s*$/ } split /,/, $conformances;
   }
   return @names;
@@ -75,7 +79,7 @@ my ($protocols, $bad) = (0, 0);
 for my $feature (@features) {
   my %code;
   find({ no_chdir => 1, wanted => sub { $code{$_} = code_of($_) if /\.swift$/ && -f } }, "$sources/$feature");
-  my %own = map { $_ => 1, "$feature.$_" => 1 } map { error_types($_) } values %code;
+  my %own = map { $_ => 1, "$feature.$_" => 1 } error_types($feature, join "\n", values %code);
 
   for my $path (sort keys %code) {
     while ($code{$path} =~ /\bprotocol\s+(\w+)[^{}]*(\{(?:[^{}]++|(?2))*+\})/g) {
