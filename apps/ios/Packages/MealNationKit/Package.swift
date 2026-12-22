@@ -40,7 +40,7 @@ let package = Package(
     .target(
       name: "SupabaseBackend",
       dependencies: [
-        "Domain", "Session", "Settings", "APIClient",
+        "Domain", "Session", "Settings", "APIClient", openAPIRuntime,
         .product(name: "Supabase", package: "supabase-swift"),
       ]),
     .testTarget(name: "DomainTests", dependencies: ["Domain"]),

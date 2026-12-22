@@ -55,10 +55,63 @@ import Testing
     await #expect(throws: ProfileError.failed) { try await repository.signedInUser() }
   }
 
+  @Test(arguments: [HTTPResponse.Status.serviceUnavailable, .gatewayTimeout])
+  func isServerUnreachableWhenTheGatewayGetsNoAnswer(status: HTTPResponse.Status) async {
+    let repository = repository(
+      status: status, json: #"{"message": "name resolution failed"}"#)
+    await #expect(throws: ProfileError.serverUnreachable) { try await repository.signedInUser() }
+  }
+
+  /// Nothing listens on port 9, so the real transport's connection is refused.
+  @Test func isServerUnreachableWhenTheConnectionIsRefused() async {
+    let repository = APIProfileRepository(
+      api: Client(serverURL: URL(string: "http://127.0.0.1:9")!, token: { "token" }))
+    await #expect(throws: ProfileError.serverUnreachable) { try await repository.signedInUser() }
+  }
+
+  @Test(arguments: [
+    (URLError.Code.cannotConnectToHost, ProfileError.serverUnreachable),
+    (.cannotFindHost, .serverUnreachable),
+    (.dnsLookupFailed, .serverUnreachable),
+    (.timedOut, .serverUnreachable),
+    (.networkConnectionLost, .serverUnreachable),
+    (.notConnectedToInternet, .offline),
+    (.dataNotAllowed, .offline),
+    (.internationalRoamingOff, .offline),
+    (.secureConnectionFailed, .failed),
+  ])
+  func tellsWhyNoAnswerCame(code: URLError.Code, expected: ProfileError) async {
+    let repository = APIProfileRepository(
+      api: Client(
+        serverURL: URL(string: "http://127.0.0.1:54321/functions/v1")!, token: { "token" },
+        transport: FailingTransport(code: code)))
+    await #expect(throws: expected) { try await repository.signedInUser() }
+  }
+
+  /// An expired session is refreshed before the request, so offline shows up there first.
+  @Test func isOfflineWhenTheTokenRefreshIs() async {
+    let repository = APIProfileRepository(
+      api: Client(
+        serverURL: URL(string: "http://127.0.0.1:54321/functions/v1")!,
+        token: { throw URLError(.notConnectedToInternet) },
+        transport: CannedTransport(status: .ok, json: "{}")))
+    await #expect(throws: ProfileError.offline) { try await repository.signedInUser() }
+  }
+
   @Test func failsOnAnIDThatIsNotAUUID() async {
     let repository = repository(
       status: .ok, json: #"{"profile": {"id": "nope", "name": "Ada"}, "households": []}"#)
     await #expect(throws: ProfileError.failed) { try await repository.signedInUser() }
+  }
+}
+
+private struct FailingTransport: ClientTransport {
+  let code: URLError.Code
+
+  func send(_ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String)
+    async throws -> (HTTPResponse, HTTPBody?)
+  {
+    throw URLError(code)
   }
 }
 
