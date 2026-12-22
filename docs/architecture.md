@@ -297,7 +297,7 @@ Online-first. The app caches the current week's calendar, the stock list and the
 
 | Environment | What | Cost |
 |---|---|---|
-| Local | `supabase start` (Docker), `supabase functions serve api`, iOS Simulator or your iPhone over cable | Free |
+| Local | `scripts/local_backend.sh` (Docker), iOS Simulator or your iPhone over cable | Free |
 | Hosted dev | One Supabase free project (it pauses after 7 days without activity; resume it from the dashboard) | Free |
 | Device | Free Apple personal team: apps signed for 7 days, no Sign in with Apple, no TestFlight | Free; $99/yr unlocks TestFlight and Sign in with Apple |
 | AI | Gemini free tier (rate-limited) by default; paid providers by config | Free in development |
