@@ -35,12 +35,12 @@ public final class SessionStore {
   }
 
   /// Emails a 6-digit code to `email`.
-  func sendCode(to email: String) async throws {
+  func sendCode(to email: String) async throws(SessionError) {
     try await client.sendCode(to: email)
   }
 
   /// Signs in with the code emailed to `email`. Throws, and stays signed out, if it is wrong.
-  func verify(email: String, code: String) async throws {
+  func verify(email: String, code: String) async throws(SessionError) {
     let userID = try await client.verify(email: email, code: code)
     state = .signedIn(userID: userID)
   }

@@ -30,7 +30,7 @@ jobs:
         run: |
           if [ "$EVENT" != pull_request ] ||
             git diff --name-only "$BASE...HEAD" |
-            grep -qE '^(apps/ios/|contracts/|scripts/check\.sh$|\.github/workflows/)'; then
+            grep -qE '^(apps/ios/|contracts/|scripts/check(_feature_errors\.pl|\.sh)$|\.github/workflows/)'; then
             echo "ios=true" >> "$GITHUB_OUTPUT"
           else
             echo "ios=false" >> "$GITHUB_OUTPUT"

@@ -14,7 +14,7 @@ while IFS= read -r path; do
       ;;
     supabase/functions/* | contracts/*) add backend ;;
     supabase/schemas/* | supabase/migrations/* | supabase/tests/* | supabase/seed.sql | supabase/config.jsonc) add db ;;
-    apps/ios/*) add ios ;;
+    apps/ios/* | scripts/check_feature_errors.pl) add ios ;;
   esac
   case $path in *.md | scripts/*) add docs ;; esac
 done

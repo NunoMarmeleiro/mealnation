@@ -37,7 +37,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 - With only Command Line Tools selected, `swift test` fails on a cold build (`TestingMacros` plugin not found) and passes on a warm one. `scripts/check.sh ios` therefore requires Xcode selected with `xcode-select`.
 - The test-file `ask` rules cover Claude's file tools only; a Bash command that writes a test file isn't caught, and `bypassPermissions` mode skips the prompt.
 - Gemini free-tier limits and model names change; check https://ai.google.dev/gemini-api/docs/models when an AI call fails with 404 or 429.
-- `check_household_has_owner` raises English text instead of a stable code, and `SupabaseSessionClient` passes on supabase-swift errors; [ADR-0017](adr/0017-business-rules-in-postgres.md) and [ADR-0018](adr/0018-ios-feature-modules.md) want codes and translation.
+- `check_household_has_owner` raises English text instead of a stable code; [ADR-0017](adr/0017-business-rules-in-postgres.md) wants codes.
 - Some feature specs still use words the glossary avoids ("servings", "swap"); fix each when it is next touched.
 - Open questions with no issue yet: who saves foods and products looked up from USDA or Open Food Facts (F03, F04); who deletes capture photos after confirmation (F03); how recipe import converts units now that conversion is a Postgres rule (F04).
 
@@ -45,6 +45,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 
 One line each: what changed and where its details are.
 
+- 2026-12-22: #41 `scripts/check_feature_errors.pl` (`ios` area) makes every protocol in a feature module throw that feature's error; the sign-in client now throws `SessionError` ([ADR-0018](adr/0018-ios-feature-modules.md)).
 - 2026-12-22: #37 the `db` check area uses its own Supabase stack in a linked worktree (`scripts/check.sh`, Known gaps above).
 - 2026-12-22: #38 `scripts/local_backend.sh` starts the stack and serves `api`, with function output in `.logs/api.log`.
 - 2026-12-21: #5 authenticated `api` path: auth middleware and `GET /api/me`, the generated `APIClient` target with a bearer-token middleware, and the Settings tab showing the profile and household role ([ADR-0018](adr/0018-ios-feature-modules.md)).

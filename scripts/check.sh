@@ -159,6 +159,8 @@ check_ios() {
         sort -u | paste -sd, -
     )" simulator_exists || return
   step "ios: comment length" scripts/check_comments.sh apps/ios
+  step "ios: repositories throw their feature's error" \
+    scripts/check_feature_errors.pl apps/ios/Packages/MealNationKit/Sources
   step "ios: swift format" swift format lint --strict -r apps/ios/MealNation apps/ios/Packages
   step "ios: xcodegen" bash -c 'cd apps/ios && xcodegen generate --quiet'
   # The plugin is swift-openapi-generator, which builds APIClient from contracts/openapi.json.

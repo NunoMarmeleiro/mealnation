@@ -43,14 +43,10 @@ extension ProfileError {
   /// Why no response came. The generated client wraps the transport's error in a `ClientError`.
   fileprivate init(requestFailure error: any Error) {
     let cause = (error as? ClientError)?.underlyingError ?? error
-    switch (cause as? URLError)?.code {
-    case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff:
-      self = .offline
-    case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .timedOut,
-      .networkConnectionLost:
-      self = .serverUnreachable
-    default:
-      self = .failed
+    switch RequestFailure(cause) {
+    case .offline: self = .offline
+    case .serverUnreachable: self = .serverUnreachable
+    case .other: self = .failed
     }
   }
 }
