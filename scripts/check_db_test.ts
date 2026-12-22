@@ -17,10 +17,16 @@ case $1 in
   start)
     # With MEET=n, wait until n stacks have started, so that the runs overlap.
     for _ in $(seq 100); do
-      [ "$(grep -c '|start$' "$ROOT/log")" -ge "\${MEET:-1}" ] && exit 0
+      [ "$(grep -c '|start$' "$ROOT/log")" -ge "\${MEET:-1}" ] && break
       sleep 0.1
     done
-    exit 1
+    # With SIGNAL_START=name, check.sh gets that signal while this command goes on starting.
+    if [ -n "\${SIGNAL_START:-}" ]; then
+      kill -"$SIGNAL_START" $PPID
+      sleep 1
+      echo "$id|$ports|started" >>"$ROOT/log"
+    fi
+    exit 0
     ;;
 esac
 [ "$1 $2" = "\${KILL_AT:-}" ] && kill -9 $PPID
@@ -65,7 +71,7 @@ class Sandbox {
     const result = await this.bash(`set -e
       chmod +x bin/*
       mkdir -p main/scripts main/.github/workflows main/supabase
-      cp '${repo}scripts/check.sh' '${repo}scripts/check_comments.sh' main/scripts/
+      cp '${repo}'scripts/{check,check_comments,worktree_stack}.sh main/scripts/
       cp '${repo}.github/workflows/ci.yml' main/.github/workflows/
       cp '${repo}supabase/config.jsonc' main/supabase/
       cd main
@@ -166,6 +172,24 @@ Deno.test("worktrees checked at the same time get different projects and ports",
     assertEquals(a.ports.filter((p) => b.ports.includes(p)), []);
   });
 });
+
+for (const [signal, code] of [["HUP", 129], ["INT", 130], ["TERM", 143]]) {
+  Deno.test(`a SIG${signal} while the stack starts removes it once it has started`, async () => {
+    await Sandbox.use(async (sandbox) => {
+      const result = await sandbox.checkDb("one", `SIGNAL_START=${signal}`);
+      assertEquals(result.code, code, result.output);
+      const calls = await sandbox.calls();
+      assertEquals(calls.map((c) => c.command), [
+        "status",
+        "start",
+        "started",
+        `stop --project-id ${calls[0].project} --no-backup`,
+      ]);
+      const slots = await sandbox.bash("ls main/.git/check-db");
+      assertEquals(slots.output, "1.lock\n");
+    });
+  });
+}
 
 Deno.test("the next run removes every stack that killed runs left behind", async () => {
   await Sandbox.use(async (sandbox) => {

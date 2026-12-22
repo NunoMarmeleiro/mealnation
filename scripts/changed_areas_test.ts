@@ -15,6 +15,10 @@ Deno.test("source files also run the docs area, which checks their names", async
   assertEquals(await areas("supabase/schemas/private.sql"), "db docs");
 });
 
+Deno.test("the worktree's own stack is checked by the db area", async () => {
+  assertEquals(await areas("scripts/worktree_stack.sh"), "db docs");
+});
+
 Deno.test("other files run only their own area", async () => {
   assertEquals(await areas("apps/ios/project.yml"), "ios");
   assertEquals(await areas("README.md"), "docs");
