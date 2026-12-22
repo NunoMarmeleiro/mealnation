@@ -56,6 +56,7 @@ check_docs() {
   step "docs: shell scripts parse" \
     bash -c 'for f in scripts/*.sh .githooks/*; do bash -n "$f" || exit 1; done'
   step "docs: comment length" scripts/check_comments.sh scripts .githooks .github
+  step "docs: names the glossary avoids" deno run --allow-read --allow-run=git scripts/check_glossary.ts
 }
 
 check_backend() {

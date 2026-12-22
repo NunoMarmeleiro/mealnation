@@ -1,5 +1,30 @@
-// Runs @supabase/middleware entries as one Hono middleware. Copied from the Hono bridge in
-// supabase/server examples/frameworks/hono, which replaces the deprecated Hono adapter.
+// Runs @supabase/middleware entries as one Hono middleware. It replaces the deprecated Hono adapter.
+//
+// Copied from supabase/server; only comments and formatting differ:
+// https://github.com/supabase/server/blob/f3a0e3c75fe638a8a12087a79b34348d54e2868c/examples/frameworks/hono/supabase-middleware.ts
+//
+// MIT License
+//
+// Copyright (c) 2026 Supabase
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
 import type { Context, MiddlewareHandler, Next } from "hono";
 import { createMiddleware } from "hono/factory";
 import { bufferRequest, pipeline, seedContext } from "@supabase/middleware";
