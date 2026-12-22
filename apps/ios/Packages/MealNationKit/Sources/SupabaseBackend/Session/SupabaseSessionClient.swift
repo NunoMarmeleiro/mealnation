@@ -44,16 +44,19 @@ public final class SupabaseSessionClient: SessionClient {
 extension SessionError {
   /// Known errors to the feature's error, the rest to `.failed` (ADR-0018).
   fileprivate init(_ error: any Error) {
-    if case AuthError.api(_, let code, _, let response) = error {
-      switch (code, response.statusCode) {
-      case (.otpExpired, _): self = .wrongCode
-      // The gateway answers these itself when Auth is down or silent.
-      case (_, 503), (_, 504): self = .serverUnreachable
-      default: self = .failed
-      }
+    guard case AuthError.api(_, let code, _, let response) = error else {
+      self.init(RequestFailure(error))
       return
     }
-    switch RequestFailure(error) {
+    if code == .otpExpired {
+      self = .wrongCode
+    } else {
+      self.init(RequestFailure(statusCode: response.statusCode))
+    }
+  }
+
+  private init(_ failure: RequestFailure) {
+    switch failure {
     case .offline: self = .offline
     case .serverUnreachable: self = .serverUnreachable
     case .other: self = .failed

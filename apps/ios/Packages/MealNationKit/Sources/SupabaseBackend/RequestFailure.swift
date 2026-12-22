@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why a request got no answer, for each repository to turn into its feature's error.
+/// Why the service gave no answer, for each repository to turn into its feature's error.
 enum RequestFailure {
   case offline
   case serverUnreachable
@@ -16,5 +16,10 @@ enum RequestFailure {
     default:
       self = .other
     }
+  }
+
+  /// The gateway itself answers 503 or 504 when the service behind it is down or silent.
+  init(statusCode: Int) {
+    self = [503, 504].contains(statusCode) ? .serverUnreachable : .other
   }
 }
