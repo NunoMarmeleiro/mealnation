@@ -64,7 +64,7 @@ async function finish(process: Deno.ChildProcess) {
   return { code, output: text.decode(stdout) + text.decode(stderr) };
 }
 
-async function untilServing({ exists }: Backend) {
+async function untilStarted({ exists }: Backend) {
   for (let i = 0; i < 200; i++) {
     if (await exists("server_pid")) return;
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -113,7 +113,7 @@ Deno.test("sends function output to the terminal and the log file", async () => 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   Deno.test(`${signal} stops the function server and waits for its cleanup`, async () => {
     await withBackend(["running"], async (backend) => {
-      await untilServing(backend);
+      await untilStarted(backend);
       backend.process.kill(signal);
       // Removing server_pid ends the stub, so a missed signal fails the test instead of hanging it.
       const giveUp = setTimeout(

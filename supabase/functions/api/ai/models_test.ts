@@ -10,9 +10,9 @@ Deno.test("envKeyFor maps task names to env vars", () => {
 Deno.test("task-specific model wins over the default", () => {
   const getEnv = env({
     AI_MODEL_DEFAULT: "google:gemini-flash-latest",
-    AI_MODEL_MEAL_PLAN: "anthropic:claude-sonnet-5-5",
+    AI_MODEL_WEEK_PLAN: "anthropic:claude-sonnet-5-5",
   });
-  assertEquals(modelIdFor("meal-plan", getEnv), "anthropic:claude-sonnet-5-5");
+  assertEquals(modelIdFor("week-plan", getEnv), "anthropic:claude-sonnet-5-5");
   assertEquals(modelIdFor("receipt", getEnv), "google:gemini-flash-latest");
 });
 

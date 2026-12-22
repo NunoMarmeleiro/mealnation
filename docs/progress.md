@@ -46,6 +46,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 One line each: what changed and where its details are.
 
 - 2026-12-22: #41 `scripts/check_feature_errors.pl` (`ios` area) makes every protocol in a feature module throw that feature's error; the sign-in client now throws `SessionError` ([ADR-0018](adr/0018-ios-feature-modules.md)).
+- 2026-12-22: #42 `scripts/check_glossary.ts` fails on identifiers that use a glossary _Avoid_ word (it renamed the AI task `meal-plan` to `week-plan`); a rule for copied code, met by the Hono bridge.
 - 2026-12-22: #37 the `db` check area uses its own Supabase stack in a linked worktree (`scripts/check.sh`, Known gaps above).
 - 2026-12-22: #38 `scripts/local_backend.sh` starts the stack and serves `api`, with function output in `.logs/api.log`.
 - 2026-12-21: #5 authenticated `api` path: auth middleware and `GET /api/me`, the generated `APIClient` target with a bearer-token middleware, and the Settings tab showing the profile and household role ([ADR-0018](adr/0018-ios-feature-modules.md)).
