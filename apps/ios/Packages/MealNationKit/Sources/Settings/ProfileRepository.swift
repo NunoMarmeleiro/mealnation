@@ -9,6 +9,10 @@ public protocol ProfileRepository: Sendable {
 public enum ProfileError: Error, Equatable, Sendable {
   /// No session, or one the server no longer accepts.
   case signedOut
-  /// Anything else, such as no connection or a server error.
+  /// The device has no network at all.
+  case offline
+  /// The server gave no answer: it is down, or nothing listens at its address.
+  case serverUnreachable
+  /// Anything else, such as an error the server reports.
   case failed
 }
