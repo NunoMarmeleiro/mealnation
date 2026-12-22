@@ -23,3 +23,6 @@ node_modules/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Function output from scripts/local_backend.sh
+.logs/
