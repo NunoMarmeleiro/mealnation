@@ -26,7 +26,7 @@ Test behaviour through a public surface, not internal calls or private functions
 
 - **Rules and permissions**: pgTAP as a signed-in user, including attempts to bypass a function with a direct write.
 - **ViewModels and stores**: Swift Testing with a fake repository.
-- **`SupabaseBackend`**: a few opt-in integration tests against local Supabase, for mapping and error translation.
+- **`SupabaseBackend`**: mapping and error translation, with stubbed responses that always run, or with a few opt-in integration tests against local Supabase where the real server matters.
 
 ## Comments
 

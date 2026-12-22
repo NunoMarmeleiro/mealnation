@@ -213,22 +213,31 @@ It runs with the caller's rights, so RLS keeps it inside the user's households. 
 
 ```swift
 public protocol WeekPlanRepository: Sendable {
-  func plannedMeals(householdID: UUID, week: Date) async throws -> [PlannedMeal]
-  func copyWeek(householdID: UUID, from: Date, to: Date) async throws
+  func plannedMeals(householdID: UUID, week: Date) async throws(WeekPlanError) -> [PlannedMeal]
+  func copyWeek(householdID: UUID, from: Date, to: Date) async throws(WeekPlanError)
 }
 
-public enum WeekPlanError: Error { case weekNotEmpty, failed }
+public enum WeekPlanError: Error, Equatable, Sendable {
+  case weekNotEmpty, offline, serverUnreachable, failed
+}
 
 // In WeekPlanViewModel, an @MainActor @Observable class:
 public func copyLastWeek() async {
-  do {
+  do throws(WeekPlanError) {
     try await repository.copyWeek(householdID: householdID, from: lastWeek, to: week)
     await load()
-  } catch WeekPlanError.weekNotEmpty {
-    await load()
-    errorMessage = "This week already has meals."
   } catch {
-    errorMessage = "Couldn't copy last week. Check your connection and try again."
+    switch error {
+    case .weekNotEmpty:
+      await load()
+      errorMessage = "This week already has meals."
+    case .offline:
+      errorMessage = "Couldn't copy last week. Check your connection, then try again."
+    case .serverUnreachable:
+      errorMessage = "Couldn't reach the server. Try again in a few minutes."
+    case .failed:
+      errorMessage = "Couldn't copy last week. Try again in a few minutes."
+    }
   }
 }
 ```
@@ -245,15 +254,19 @@ List(viewModel.plannedMeals) { meal in PlannedMealRow(meal: meal) }
 **`SupabaseBackend`.** The only place that knows the function's name and its codes:
 
 ```swift
-func copyWeek(householdID: UUID, from: Date, to: Date) async throws {
+func copyWeek(householdID: UUID, from: Date, to: Date) async throws(WeekPlanError) {
   do {
     // Private Encodable type with the SQL parameter names; its days are "yyyy-MM-dd" strings.
     let params = CopyWeekParams(householdID: householdID, from: day(from), to: day(to))
     try await supabase.rpc("copy_week", params: params).execute()
   } catch let error as PostgrestError where error.message == "week_not_empty" {
-    throw WeekPlanError.weekNotEmpty
+    throw .weekNotEmpty
   } catch {
-    throw WeekPlanError.failed
+    switch RequestFailure(error) {
+    case .offline: throw .offline
+    case .serverUnreachable: throw .serverUnreachable
+    case .other: throw .failed
+    }
   }
 }
 ```
