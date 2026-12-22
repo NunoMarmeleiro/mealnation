@@ -32,7 +32,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 
 ## Known gaps and risks
 
-- In a linked worktree, `scripts/check.sh db` runs on a Supabase stack of its own (`wt<n>-mealnation`, ports from 20000 + 100n) and removes it afterwards; each worktree checked at the same time adds a full set of containers. A run killed with `kill -9` leaves its containers until a later run takes the same slot. `supabase` commands typed by hand in a worktree still reach the main checkout's stack.
+- In a linked worktree, `scripts/check.sh db` runs on a Supabase stack of its own (`wt<n>-mealnation`, ports from 20000 + 100n) and removes it afterwards; each worktree checked at the same time adds a full set of containers. A run killed with `kill -9` leaves its containers until the next `db` check in any worktree removes them. `supabase` commands typed by hand in a worktree still reach the main checkout's stack.
 - The end-to-end sign-in test (`SupabaseBackendTests`) runs only with `SUPABASE_INTEGRATION=1 swift test` against a running local stack; `scripts/check.sh` and CI skip it. The hosted project needs `enable_confirmations` on and the code email templates set in the dashboard.
 - With only Command Line Tools selected, `swift test` fails on a cold build (`TestingMacros` plugin not found) and passes on a warm one. `scripts/check.sh ios` therefore requires Xcode selected with `xcode-select`.
 - The test-file `ask` rules cover Claude's file tools only; a Bash command that writes a test file isn't caught, and `bypassPermissions` mode skips the prompt.
