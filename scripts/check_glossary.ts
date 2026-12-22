@@ -4,6 +4,9 @@
 // Not checked: comments, strings and SQL policy names that are sentences; an avoided word that is
 // also part of a glossary term ("item" in Stock item); an avoided word with a "(...)" note, which
 // limits it to one context, unless the note says "in code"; and the words in `allowed`.
+//
+// Known limit: a TypeScript regex literal is recognised only after punctuation, `=>` or `return`.
+// Elsewhere (`typeof /x/`), a quote inside it is read as the start of a string.
 // Run: deno run --allow-read --allow-run=git scripts/check_glossary.ts
 
 // Avoided words that frameworks and languages also use. Add one only for a name we did not choose.
@@ -58,22 +61,45 @@ const ignored: Record<string, RegExp[]> = {
     slashComment,
     string,
     /'(?:\\.|[^'\\\n])*'/,
-    /`(?:\\[\s\S]|[^`\\])*`/,
-    /(?<=[(,=:[!&|?{};]\s*)\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\//,
+    /(?<=(?:[(,=:[!&|?{};]|=>|\breturn)\s*)\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\//,
+    /[`{}]/, // the edges of template literals and of the code inside them
   ],
   sql: [/--.*|\/\*[\s\S]*?\*\//, /'[^']*'/, /"[^"]*"/],
 };
 
+/** A template literal's text, up to its end or to the next `${`. */
+const templateText = /(?:\\[\s\S]|\$(?!\{)|[^`\\$])*(?:`|\$\{|$)/y;
+
 /** Blanks comments, strings and SQL names that are sentences (policies), keeping the line breaks. */
 function codeOnly(path: string, source: string): string {
   const patterns = ignored[path.split(".").pop()!];
-  const any = new RegExp(patterns.map((p) => p.source).join("|"), "g");
+  const token = new RegExp(patterns.map((p) => p.source).join("|"), "g");
   const isName = (text: string) =>
     path.endsWith(".sql") && /^"\S*"$/.test(text);
-  return source.replace(
-    any,
-    (text) => isName(text) ? text : text.replace(/[^\n]/g, " "),
-  );
+  const openBraces: number[] = []; // one count for each `${` we are inside
+  let code = "";
+  let end = 0;
+  for (let match; (match = token.exec(source));) {
+    let text = match[0];
+    const innermost = openBraces.length - 1;
+    if (isName(text)) continue;
+    if (text === "{") {
+      if (innermost >= 0) openBraces[innermost]++;
+      continue;
+    }
+    if (text === "}") {
+      if (innermost < 0 || openBraces[innermost]-- > 0) continue;
+      openBraces.pop();
+    }
+    if (text === "`" || text === "}") {
+      templateText.lastIndex = token.lastIndex;
+      text += templateText.exec(source)?.[0] ?? "";
+      if (text.endsWith("${")) openBraces.push(0);
+    }
+    code += source.slice(end, match.index) + text.replace(/[^\n]/g, " ");
+    end = token.lastIndex = match.index + text.length;
+  }
+  return code + source.slice(end);
 }
 
 /** One message per identifier in `source` that uses an avoided word. */

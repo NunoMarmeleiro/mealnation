@@ -1,7 +1,8 @@
 import { assertEquals } from "@std/assert";
+import type { MiddlewareHandler } from "hono";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { app, ErrorResponse } from "./app.ts";
-import { routeViolations } from "./test_route_contract.ts";
+import { routeViolations } from "./route_violations.ts";
 
 /** The only routes that answer without a user token. Every other route is checked. */
 const PUBLIC_ROUTES = ["GET /api/health", "GET /api/openapi.json"];
@@ -19,10 +20,14 @@ function sampleApp(
   const sample = new OpenAPIHono().basePath("/api");
   sample.get("/health", (c) => c.text("ok"));
   above?.(sample);
-  sample.use("*", (c) => Promise.resolve(c.json({ message: "No token", code: "NO_TOKEN" }, 401)));
+  sample.use("*", refuse);
   below?.(sample);
   return sample;
 }
+
+/** Stands in for the auth middleware: no request here carries a token. */
+const refuse: MiddlewareHandler = (c, _next) =>
+  Promise.resolve(c.json({ message: "No token", code: "NO_TOKEN" }, 401));
 
 const documented = (
   method: "get" | "post" | "delete",
@@ -53,10 +58,58 @@ Deno.test("a catch-all above the auth middleware is reported for every method", 
   const sample = sampleApp({ above: (s) => s.all("/files/*", (c) => c.text("reached")) });
   assertEquals(
     await routeViolations(sample, PUBLIC_ROUTES),
-    ["GET", "POST", "PUT", "PATCH", "DELETE"].map((method) =>
-      `${method} /api/files/* answers 200 without a token, not 401`
-    ),
+    [
+      ...["GET", "POST", "PUT", "PATCH", "DELETE"].map((method) =>
+        `${method} /api/files/* answers 200 without a token, not 401`
+      ),
+      "ALL /api/files/* is not in the OpenAPI document",
+    ],
   );
+});
+
+for (const pattern of ["[0-9]+", "[0-9]{4}", "[a-z]+/[a-z]+"]) {
+  Deno.test(`routes above the auth middleware whose parameter must match ${pattern} are reported`, async () => {
+    const path = `/files/:id{${pattern}}`;
+    const sample = sampleApp({
+      above: (s) => {
+        s.get(path, (c) => c.text("reached"));
+        s.all(`${path}/pages`, (c) => c.text("reached"));
+      },
+    });
+    assertEquals(await routeViolations(sample, PUBLIC_ROUTES), [
+      `GET /api${path} answers 200 without a token, not 401`,
+      `GET /api${path} is not in the OpenAPI document`,
+      ...["GET", "POST", "PUT", "PATCH", "DELETE"].map((method) =>
+        `${method} /api${path}/pages answers 200 without a token, not 401`
+      ),
+      `ALL /api${path}/pages is not in the OpenAPI document`,
+    ]);
+  });
+}
+
+Deno.test("auth on some values of a parameter does not guard a route for other values", async () => {
+  const sample = sampleApp({
+    above: (s) => {
+      s.use("/files/:slug{[a-z]+}", refuse);
+      s.get("/files/:id{[0-9]+}", (c) => c.text("reached"));
+    },
+  });
+  assertEquals(await routeViolations(sample, PUBLIC_ROUTES), [
+    "GET /api/files/:id{[0-9]+} answers 200 without a token, not 401",
+    "GET /api/files/:id{[0-9]+} is not in the OpenAPI document",
+  ]);
+});
+
+Deno.test("a handler for all methods below the auth middleware is reported, middleware is not", async () => {
+  const sample = sampleApp({
+    below: (s) => {
+      s.use("/files", (_c, next) => next());
+      s.all("/files", (c) => c.text("reached"));
+    },
+  });
+  assertEquals(await routeViolations(sample, PUBLIC_ROUTES), [
+    "ALL /api/files is not in the OpenAPI document",
+  ]);
 });
 
 for (const status of [401, 500] as const) {

@@ -12,7 +12,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 
 - [x] **M0 Foundations**: docs, ADRs, walking skeleton, CI
 - [ ] **M1** Auth + recipes + weekly meal-prep calendar (F01, F04 manual, F05)
-  - [x] First migration + RLS + SQL tests (profiles, households, memberships; later tables arrive with their issues)
+  - [x] First migration + RLS + SQL tests (profiles, households, members; later tables arrive with their issues)
   - [ ] `supabase-swift` client, email OTP sign-in (done in #4 except the hand check: typing a code into the simulator)
   - [x] `APIClient` target with `swift-openapi-generator` on `contracts/openapi.json`
   - [x] Auth middleware on the `api` function (Hono bridge from `@supabase/server`)
@@ -32,12 +32,13 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 
 ## Known gaps and risks
 
-- In a linked worktree, `scripts/check.sh db` runs on a Supabase stack of its own (`wt<n>-mealnation`, ports from 20000 + 100n) and removes it afterwards; each worktree checked at the same time adds a full set of containers. A run killed with `kill -9` leaves its containers until the next `db` check in any worktree removes them. `supabase` commands typed by hand in a worktree still reach the main checkout's stack.
+- In a linked worktree, `scripts/check.sh db` runs on a Supabase stack of its own (`wt<n>-mealnation`, ports from 20000 + 100n) and removes it afterwards; each worktree checked at the same time adds a full set of containers. A run stopped with Ctrl-C or SIGTERM first waits for the running `supabase` command, then removes its stack; one killed with `kill -9` leaves its containers until the next `db` check in any worktree removes them. `supabase` commands typed by hand in a worktree still reach the main checkout's stack.
 - The end-to-end sign-in test (`SupabaseBackendTests`) runs only with `SUPABASE_INTEGRATION=1 swift test` against a running local stack; `scripts/check.sh` and CI skip it. The hosted project needs `enable_confirmations` on and the code email templates set in the dashboard.
 - With only Command Line Tools selected, `swift test` fails on a cold build (`TestingMacros` plugin not found) and passes on a warm one. `scripts/check.sh ios` therefore requires Xcode selected with `xcode-select`.
 - The test-file `ask` rules cover Claude's file tools only; a Bash command that writes a test file isn't caught, and `bypassPermissions` mode skips the prompt.
 - Gemini free-tier limits and model names change; check https://ai.google.dev/gemini-api/docs/models when an AI call fails with 404 or 429.
 - `check_household_has_owner` raises English text instead of a stable code; [ADR-0017](adr/0017-business-rules-in-postgres.md) wants codes.
+- "Membership", now on the glossary's _Avoid_ list, is still in [user-lifecycle.md](domain/user-lifecycle.md), SQL comments and test descriptions (`supabase/schemas/households/policies.sql`, `supabase/tests/`), and the policy name "members read their households' memberships", which needs a migration to rename. `scripts/check_glossary.ts` doesn't read any of these.
 - Some feature specs still use words the glossary avoids ("servings", "swap"); fix each when it is next touched.
 - Open questions with no issue yet: who saves foods and products looked up from USDA or Open Food Facts (F03, F04); who deletes capture photos after confirmation (F03); how recipe import converts units now that conversion is a Postgres rule (F04).
 
@@ -47,7 +48,9 @@ One line each: what changed and where its details are.
 
 - 2026-12-22: #41 `scripts/check_feature_errors.pl` (`ios` area) makes every protocol in a feature module throw that feature's error; the sign-in client now throws `SessionError` ([ADR-0018](adr/0018-ios-feature-modules.md)).
 - 2026-12-22: #42 `scripts/check_glossary.ts` fails on identifiers that use a glossary _Avoid_ word (it renamed the AI task `meal-plan` to `week-plan`); a rule for copied code, met by the Hono bridge.
-- 2026-12-22: #37 the `db` check area uses its own Supabase stack in a linked worktree (`scripts/check.sh`, Known gaps above).
+- 2026-12-22: #40 `route_contract_test.ts` makes every `api` route that is not public answer 401 without a token and declare its 401 and 500 (`route_violations.ts`).
+- 2026-12-22: #39 Settings and sign-in say when the server can't be reached, apart from being offline (`RequestFailure` in `SupabaseBackend`).
+- 2026-12-22: #37 the `db` check area uses its own Supabase stack in a linked worktree (`scripts/worktree_stack.sh`, Known gaps above).
 - 2026-12-22: #38 `scripts/local_backend.sh` starts the stack and serves `api`, with function output in `.logs/api.log`.
 - 2026-12-21: #5 authenticated `api` path: auth middleware and `GET /api/me`, the generated `APIClient` target with a bearer-token middleware, and the Settings tab showing the profile and household role ([ADR-0018](adr/0018-ios-feature-modules.md)).
 - 2026-12-18: Retro on #27: the Stop hook blocks when git fails, the Supabase CLI is pinned in `ci.yml`, this log is one line per entry.

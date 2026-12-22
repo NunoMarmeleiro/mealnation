@@ -34,12 +34,18 @@ import Testing
     #expect(model.step == .email)
   }
 
-  @Test func staysAtTheEmailStepWhenSendingFails() async {
-    await client.fail(with: .failed)
+  @Test(arguments: [
+    (SessionError.offline, "Couldn't send the code. Check your connection, then try again."),
+    (.serverUnreachable, "Couldn't reach the server. Try again in a few minutes."),
+    (.wrongCode, "Couldn't send the code. Check the email, then try again in a few minutes."),
+    (.failed, "Couldn't send the code. Check the email, then try again in a few minutes."),
+  ])
+  func staysAtTheEmailStepAndSaysWhySendingFailed(error: SessionError, message: String) async {
+    await client.fail(with: error)
     model.email = "ana@example.com"
     await model.sendCode()
     #expect(model.step == .email)
-    #expect(model.errorMessage != nil)
+    #expect(model.errorMessage == message)
   }
 
   @Test(arguments: [

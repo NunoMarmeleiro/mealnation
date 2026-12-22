@@ -22,7 +22,8 @@ public struct APIProfileRepository: ProfileRepository {
     do {
       response = try await api.getMe()
     } catch {
-      throw ProfileError(requestFailure: error)
+      // The generated client wraps the transport's error in a `ClientError`.
+      throw ProfileError(RequestFailure((error as? ClientError)?.underlyingError ?? error))
     }
     switch response {
     case .ok(let ok):
@@ -30,20 +31,17 @@ public struct APIProfileRepository: ProfileRepository {
       return user
     case .unauthorized:
       throw .signedOut
-    // The gateway answers these itself when `api` is down or silent.
-    case .undocumented(statusCode: 503, _), .undocumented(statusCode: 504, _):
-      throw .serverUnreachable
-    case .notFound, .internalServerError, .undocumented:
+    case .undocumented(let statusCode, _):
+      throw ProfileError(RequestFailure(statusCode: statusCode))
+    case .notFound, .internalServerError:
       throw .failed
     }
   }
 }
 
 extension ProfileError {
-  /// Why no response came. The generated client wraps the transport's error in a `ClientError`.
-  fileprivate init(requestFailure error: any Error) {
-    let cause = (error as? ClientError)?.underlyingError ?? error
-    switch RequestFailure(cause) {
+  fileprivate init(_ failure: RequestFailure) {
+    switch failure {
     case .offline: self = .offline
     case .serverUnreachable: self = .serverUnreachable
     case .other: self = .failed

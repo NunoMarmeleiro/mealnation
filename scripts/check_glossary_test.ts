@@ -108,6 +108,33 @@ let membership = 1
   ]);
 });
 
+Deno.test("reads the code inside template literals, not their text", () => {
+  const ts = [
+    "const a = `membership ${membershipID} membership`;",
+    "const b = `membership ${rows.map((r) => { return `family ${r.familyID}`; })}",
+    "  membership ${'membership}'} \\${membership} $membership`;",
+    "const c = { membership };",
+  ].join("\n");
+  assertEquals(
+    check("a.ts", ts).map((line) => line.split(" ").slice(0, 2)),
+    [["a.ts:1:", '"membershipID"'], ["a.ts:2:", '"familyID"'], [
+      "a.ts:4:",
+      '"membership"',
+    ]],
+  );
+});
+
+Deno.test("ignores a regex literal after return or an arrow", () => {
+  const ts = [
+    'function f() { return /["`]membership/; }',
+    "const g = () => /['`]membership/;",
+    "const membership = 1;",
+  ].join("\n");
+  assertEquals(check("a.ts", ts).map((line) => line.split(" ")[0]), [
+    "a.ts:3:",
+  ]);
+});
+
 Deno.test("reads SQL function bodies and quoted names, not SQL strings", () => {
   const sql = `-- the membership's row
 select 'it''s a membership';

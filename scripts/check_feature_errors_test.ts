@@ -135,6 +135,33 @@ Deno.test("fails another feature's error type", async () => {
   assertStringIncludes(result.output, "3: PlanRepository.week ");
 });
 
+for (
+  const [what, type] of [
+    ["", "enum RecipeError { case failed }"],
+    [" of a type with other conformances", "enum RecipeError: Equatable {}"],
+  ]
+) {
+  Deno.test(`passes an error made one by an extension${what}`, async () => {
+    const result = await check({
+      "Recipes/RecipeError.swift": type,
+      "Recipes/RecipeError+Error.swift":
+        "extension RecipeError: Sendable, Error {}\n",
+      "Recipes/RecipeRepository.swift":
+        "protocol RecipeRepository {\n  func save() throws(RecipeError)\n}\n",
+    });
+    assertEquals(result.code, 0, result.output);
+  });
+}
+
+Deno.test("fails another module's type that the feature extends to be an error", async () => {
+  const result = await check({
+    "Domain/Recipe.swift": "public struct Recipe {}\n",
+    "Recipes/RecipeRepository.swift":
+      "extension Recipe: Error {}\nprotocol RecipeRepository {\n  func save() throws(Recipe)\n}\n",
+  });
+  assertEquals(result.code, 1, result.output);
+});
+
 Deno.test("fails a type of the feature that is not an error", async () => {
   const result = await check({
     "Recipes/RecipeRepository.swift":
