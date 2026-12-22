@@ -26,3 +26,6 @@ node_modules/
 
 # Function output from scripts/local_backend.sh
 .logs/
+
+# Agent worktrees; untracked, they would make the Stop hook run every area, db reset included
+.claude/worktrees/
