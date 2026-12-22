@@ -4,7 +4,8 @@
 # SessionStart hook sets it; run it once by hand otherwise).
 #
 # It checks the working tree, so unstaged edits in those areas are checked too; a warning says so.
-# The db area runs `supabase db reset`, which wipes the local database.
+# The db area runs `supabase db reset`, which wipes the local database (in a linked worktree, only
+# that of a temporary stack).
 set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
