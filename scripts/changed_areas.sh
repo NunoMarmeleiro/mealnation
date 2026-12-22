@@ -13,9 +13,10 @@ while IFS= read -r path; do
       add docs && add backend && add db && add ios
       ;;
     supabase/functions/* | contracts/*) add backend ;;
-    supabase/schemas/* | supabase/migrations/* | supabase/tests/* | supabase/seed.sql | supabase/config.jsonc) add db ;;
-    apps/ios/*) add ios ;;
+    supabase/schemas/* | supabase/migrations/* | supabase/tests/* | supabase/seed.sql | supabase/config.jsonc | scripts/worktree_stack.sh) add db ;;
+    apps/ios/* | scripts/check_feature_errors.pl) add ios ;;
   esac
-  case $path in *.md | scripts/*) add docs ;; esac
+  # The docs area checks the names in source files against the glossary.
+  case $path in *.md | scripts/* | *.swift | *.ts | *.sql) add docs ;; esac
 done
 echo "${areas# }"

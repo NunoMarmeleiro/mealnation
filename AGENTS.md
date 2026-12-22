@@ -22,13 +22,13 @@ Verified 2026-12-12 on macOS with Xcode 27.2, Docker and an iPhone 16 Pro simula
 | Fast Swift loop | `cd apps/ios/Packages/MealNationKit && swift test` |
 | Regenerate the API contract after a route change | `cd supabase/functions/api && deno task openapi` |
 | Regenerate the Xcode project after editing `project.yml` or adding/removing app files | `cd apps/ios && xcodegen generate` |
-| Local backend | `supabase start`, then `supabase functions serve api` |
+| Local backend: starts the stack if needed and serves `api`; function output is also in `.logs/api.log` | `scripts/local_backend.sh` |
 | Change the database: edit `supabase/schemas/`, then generate the migration and read it | `supabase db schema declarative sync --no-apply --name <name>` |
 | Handwritten migration, only for data changes and renames ([ADR-0019](docs/adr/0019-schema-files.md)) | `supabase migration new <name>` |
 
 `scripts/check.sh` is CI: the GitHub workflow (all areas, every PR), the git pre-commit hook (areas of the staged files) and a Claude Code Stop hook (areas of uncommitted changes) run the same script. Enable the hooks in a fresh clone with `git config core.hooksPath .githooks`; a Claude Code session sets it on start. After a branch switch, the post-checkout hook regenerates the Xcode project and says when Supabase needs a restart and `supabase db reset`.
 
-Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `git commit --no-verify` are blocked (permission rules plus the `scripts/claude_guard_git.ts` hook); editing test files asks the user first. Work on a branch and open a PR. A missing prerequisite (Xcode selected with `xcode-select`, Docker running, the simulator in `IOS_SIMULATOR`) is a failure; report it and let the user fix the machine. The `db` area runs `supabase db reset`, which wipes the local database.
+Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `git commit --no-verify` are blocked (permission rules plus the `scripts/claude_guard_git.ts` hook); editing test files asks the user first. Work on a branch and open a PR. A missing prerequisite (Xcode selected with `xcode-select`, Docker running, the simulator in `IOS_SIMULATOR`) is a failure; report it and let the user fix the machine. The `db` area runs `supabase db reset`, which wipes the local database. In a linked git worktree it starts a Supabase stack of its own (own project id and ports) and removes it afterwards, so the main checkout's data is safe; any other `supabase` command you run in a worktree still acts on the main checkout's stack.
 
 ## Conventions
 

@@ -1,0 +1,94 @@
+import Foundation
+import Session
+import SupabaseBackend
+import Testing
+
+/// How supabase-swift's errors become `SessionError`. Runs without Supabase: a stub answers.
+@Suite struct SupabaseSessionClientTests {
+  private func client(answering answer: StubProtocol.Answer) -> SupabaseSessionClient {
+    SupabaseSessionClient(
+      connection: SupabaseConnection(
+        config: SupabaseConfig(
+          url: StubProtocol.url(answering: answer), publishableKey: "sb_publishable_stub"),
+        storage: InMemoryAuthStorage(), session: StubProtocol.session))
+  }
+
+  /// Supabase Auth gives a wrong code and an expired one the same error.
+  @Test func aRefusedCodeIsAWrongCode() async {
+    let client = client(
+      answering: .response(
+        status: 403,
+        json: #"{"code": "otp_expired", "message": "Token has expired or is invalid"}"#))
+    await #expect(throws: SessionError.wrongCode) {
+      try await client.verify(email: "ana@example.com", code: "000000")
+    }
+  }
+
+  @Test func anyOtherRefusalFails() async {
+    let client = client(
+      answering: .response(
+        status: 429, json: #"{"code": "over_email_send_rate_limit", "message": "Too many"}"#))
+    await #expect(throws: SessionError.failed) {
+      try await client.sendCode(to: "ana@example.com")
+    }
+  }
+
+  @Test(arguments: [
+    (StubProtocol.Answer.failure(.notConnectedToInternet), SessionError.offline),
+    (.failure(.cannotConnectToHost), .serverUnreachable),
+    (.response(status: 503, json: #"{"message": "name resolution failed"}"#), .serverUnreachable),
+  ])
+  func tellsWhyNoAnswerCame(answer: StubProtocol.Answer, expected: SessionError) async {
+    let client = client(answering: answer)
+    await #expect(throws: expected) { try await client.sendCode(to: "ana@example.com") }
+  }
+}
+
+/// Answers each request with what was registered for its host, so tests can run in parallel.
+final class StubProtocol: URLProtocol {
+  enum Answer: Sendable {
+    case response(status: Int, json: String)
+    case failure(URLError.Code)
+  }
+
+  private static let lock = NSLock()
+  nonisolated(unsafe) private static var answers: [String: Answer] = [:]
+
+  static let session: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [StubProtocol.self]
+    return URLSession(configuration: configuration)
+  }()
+
+  static func url(answering answer: Answer) -> URL {
+    let host = "\(UUID().uuidString.lowercased()).test"
+    lock.withLock { answers[host] = answer }
+    return URL(string: "http://\(host)")!
+  }
+
+  override class func canInit(with request: URLRequest) -> Bool { true }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override func stopLoading() {}
+
+  override func startLoading() {
+    guard let url = request.url, let host = url.host(),
+      let answer = Self.lock.withLock({ Self.answers[host] })
+    else {
+      client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+      return
+    }
+    switch answer {
+    case .failure(let code):
+      client?.urlProtocol(self, didFailWithError: URLError(code))
+    case .response(let status, let json):
+      let response = HTTPURLResponse(
+        url: url, statusCode: status, httpVersion: nil,
+        headerFields: [
+          "Content-Type": "application/json", "X-Supabase-Api-Version": "2024-01-01",
+        ])!
+      client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+      client?.urlProtocol(self, didLoad: Data(json.utf8))
+      client?.urlProtocolDidFinishLoading(self)
+    }
+  }
+}

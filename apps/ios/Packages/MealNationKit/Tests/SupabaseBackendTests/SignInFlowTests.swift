@@ -1,4 +1,5 @@
 import Foundation
+import Session
 import Supabase
 import SupabaseBackend
 import Testing
@@ -54,7 +55,9 @@ struct SignInFlowTests {
     try await auth.sendCode(to: email)
     let code = try await Self.latestCode(sentTo: email)
     let wrong = code == "000000" ? "111111" : "000000"
-    await #expect(throws: (any Error).self) { try await auth.verify(email: email, code: wrong) }
+    await #expect(throws: SessionError.wrongCode) {
+      try await auth.verify(email: email, code: wrong)
+    }
     #expect(await auth.restoredUserID() == nil)
   }
 

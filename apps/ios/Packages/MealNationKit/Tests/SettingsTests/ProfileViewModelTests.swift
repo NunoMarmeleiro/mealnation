@@ -33,6 +33,21 @@ import Testing
     #expect(signedOut.errorMessage != failed.errorMessage)
   }
 
+  @Test(arguments: [
+    (
+      ProfileError.offline,
+      "Couldn't load your profile. Check your connection, then try again."
+    ),
+    (.serverUnreachable, "Couldn't reach the server. Try again in a few minutes."),
+    (.failed, "Couldn't load your profile. Try again in a few minutes."),
+  ])
+  func blamesTheConnectionOnlyWhenOffline(failure: ProfileError, message: String) async {
+    let viewModel = ProfileViewModel(
+      repository: FakeProfileRepository(user: nil, failure: failure))
+    await viewModel.load()
+    #expect(viewModel.errorMessage == message)
+  }
+
   @Test func forgetsTheLastUserOnceSignedOut() async {
     let repository = FakeProfileRepository(user: ada)
     let viewModel = ProfileViewModel(repository: repository)

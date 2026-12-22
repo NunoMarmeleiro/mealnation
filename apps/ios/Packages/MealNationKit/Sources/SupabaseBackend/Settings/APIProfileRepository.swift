@@ -1,6 +1,7 @@
 import APIClient
 import Domain
 import Foundation
+import OpenAPIRuntime
 import Settings
 
 /// `ProfileRepository` on `GET /api/me`. Generated types stop here (ADR-0018).
@@ -21,7 +22,8 @@ public struct APIProfileRepository: ProfileRepository {
     do {
       response = try await api.getMe()
     } catch {
-      throw .failed
+      // The generated client wraps the transport's error in a `ClientError`.
+      throw ProfileError(RequestFailure((error as? ClientError)?.underlyingError ?? error))
     }
     switch response {
     case .ok(let ok):
@@ -29,8 +31,20 @@ public struct APIProfileRepository: ProfileRepository {
       return user
     case .unauthorized:
       throw .signedOut
-    case .notFound, .internalServerError, .undocumented:
+    case .undocumented(let statusCode, _):
+      throw ProfileError(RequestFailure(statusCode: statusCode))
+    case .notFound, .internalServerError:
       throw .failed
+    }
+  }
+}
+
+extension ProfileError {
+  fileprivate init(_ failure: RequestFailure) {
+    switch failure {
+    case .offline: self = .offline
+    case .serverUnreachable: self = .serverUnreachable
+    case .other: self = .failed
     }
   }
 }

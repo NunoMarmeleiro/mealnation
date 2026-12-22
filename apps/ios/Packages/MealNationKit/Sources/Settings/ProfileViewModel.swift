@@ -29,8 +29,12 @@ public final class ProfileViewModel {
       case .signedOut:
         user = nil
         errorMessage = "You're signed out. Sign in again to see your profile."
-      case .failed:
+      case .offline:
         errorMessage = "Couldn't load your profile. Check your connection, then try again."
+      case .serverUnreachable:
+        errorMessage = "Couldn't reach the server. Try again in a few minutes."
+      case .failed:
+        errorMessage = "Couldn't load your profile. Try again in a few minutes."
       }
     }
   }

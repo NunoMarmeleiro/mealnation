@@ -15,12 +15,14 @@ public struct SupabaseConnection: Sendable {
     self.init(config: config, storage: AuthClient.Configuration.defaultLocalStorage)
   }
 
-  package init(config: SupabaseConfig, storage: any AuthLocalStorage) {
+  package init(config: SupabaseConfig, storage: any AuthLocalStorage, session: URLSession = .shared)
+  {
     client = SupabaseClient(
       supabaseURL: config.url,
       supabaseKey: config.publishableKey,
       options: SupabaseClientOptions(
-        auth: .init(storage: storage, emitLocalSessionAsInitialSession: true)))
+        auth: .init(storage: storage, emitLocalSessionAsInitialSession: true),
+        global: .init(session: session)))
     api = Client(serverURL: config.url.appending(path: "functions/v1")) { [client] in
       try await Self.accessToken(of: client)
     }

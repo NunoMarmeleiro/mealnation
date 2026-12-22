@@ -6,10 +6,14 @@
 # Env:   IOS_SIMULATOR   simulator name for the iOS tests (default "iPhone 16 Pro")
 #
 # A missing prerequisite (Xcode not selected, Docker down, simulator absent) is a failure, never a
-# skip. The db area runs `supabase db reset`, which wipes the local database.
+# skip. The db area runs `supabase db reset`, which wipes the local database. In a linked git worktree
+# it runs on a Supabase stack of its own instead, removed afterwards, so the main checkout's stack
+# is untouched and several worktrees can be checked at once.
 set -uo pipefail # no -e: run every step so one run reports every failure
 
 cd "$(dirname "$0")/.." || exit 2
+# shellcheck source=scripts/worktree_stack.sh
+source scripts/worktree_stack.sh || exit 2
 IOS_SIMULATOR=${IOS_SIMULATOR:-iPhone 16 Pro}
 results=()
 failed=0
@@ -54,6 +58,7 @@ check_docs() {
   step "docs: shell scripts parse" \
     bash -c 'for f in scripts/*.sh .githooks/*; do bash -n "$f" || exit 1; done'
   step "docs: comment length" scripts/check_comments.sh scripts .githooks .github
+  step "docs: names the glossary avoids" deno run --allow-read --allow-run=git scripts/check_glossary.ts
 }
 
 check_backend() {
@@ -70,15 +75,20 @@ check_db() {
     "brew upgrade supabase; if yours is newer, change the version in .github/workflows/ci.yml" \
     supabase_matches || return
   prereq "db: Docker running" "start Docker Desktop" docker info || return
-  if ! supabase status >/dev/null 2>&1; then
-    step "db: supabase start" supabase start
+  if [ -f .git ]; then # a file, not a directory, in a linked worktree
+    step "db: a stack for this worktree" own_stack
+    [ -n "$stack_dir" ] || return
   fi
-  step "db: reset (migrations + seed)" supabase db reset
+  if ! sb status >/dev/null 2>&1; then
+    step "db: supabase start" sb start
+  fi
+  step "db: reset (migrations + seed)" sb db reset
   step "db: migrations match supabase/schemas" \
-    supabase db schema declarative sync --exit-code --strict-coverage
+    sb db schema declarative sync --exit-code --strict-coverage
   # Only our schemas: Supabase's own can fail the lint after a CLI update.
-  step "db: schema lint" supabase db lint --schema public,private --fail-on error
-  step "db: pgTAP tests" supabase test db
+  step "db: schema lint" sb db lint --schema public,private --fail-on error
+  step "db: pgTAP tests" sb test db
+  if [ -n "$stack_dir" ]; then step "db: remove this worktree's stack" remove_own_stack; fi
 }
 
 check_ios() {
@@ -91,6 +101,8 @@ check_ios() {
         sort -u | paste -sd, -
     )" simulator_exists || return
   step "ios: comment length" scripts/check_comments.sh apps/ios
+  step "ios: repositories throw their feature's error" \
+    scripts/check_feature_errors.pl apps/ios/Packages/MealNationKit/Sources
   step "ios: swift format" swift format lint --strict -r apps/ios/MealNation apps/ios/Packages
   step "ios: xcodegen" bash -c 'cd apps/ios && xcodegen generate --quiet'
   # The plugin is swift-openapi-generator, which builds APIClient from contracts/openapi.json.

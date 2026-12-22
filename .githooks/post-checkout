@@ -17,7 +17,8 @@ if grep -q '^apps/ios/' <<<"$changed"; then
   fi
 fi
 
-if grep -qE '^supabase/(config\.jsonc|migrations/|seed\.sql)' <<<"$changed"; then
+# In a linked worktree these commands would wipe the main checkout's database.
+if [ -d .git ] && grep -qE '^supabase/(config\.jsonc|migrations/|seed\.sql)' <<<"$changed"; then
   echo "post-checkout: Supabase config or migrations changed. To load them (wipes the local database):"
   echo "  supabase stop && supabase start && supabase db reset"
 fi

@@ -16,7 +16,7 @@ _Avoid_: family, group, team, account
 
 **Member**:
 A user who belongs to a household, either as its owner or as an ordinary member.
-_Avoid_: participant, housemate
+_Avoid_: participant, housemate, membership
 
 **Owner**:
 The one member who holds final say over a household. Every household has exactly one; the user who creates a household is its owner. When the owner leaves, the longest-standing member becomes owner.

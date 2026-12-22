@@ -22,7 +22,7 @@ View → ViewModel → repository protocol ← SupabaseBackend → Postgres
 - **Connection**: the shell creates the only Supabase connection and passes it to every repository, so all of them act as the same signed-in user.
 - **State**: `…ViewModel` holds one screen's state; `…Store` holds app-wide state, such as the session and current household.
 - **Use cases**: no use-case layer by default. Add one only when the app itself coordinates several steps, or two ViewModels need the same logic.
-- **Validation and errors**: Swift validates input for quick feedback only; the database has the final say. `SupabaseBackend` turns known error codes into the feature's Swift errors, and anything else into a general failure. The ViewModel chooses the words the user sees.
+- **Validation and errors**: Swift validates input for quick feedback only; the database has the final say. `SupabaseBackend` turns known error codes into the feature's Swift errors, and anything else into a general failure. Every throwing method of a feature's protocol uses typed throws of that error, which `scripts/check_feature_errors.pl` enforces (added in #41). The ViewModel chooses the words the user sees.
 - **Fresh data**: screens reload when they appear.
 - **Retries**: the app generates the IDs of what it creates, so a retry cannot create a second row. A Postgres function that creates rows itself needs its own guard against a retry.
 - **Offline**: the cache ([ADR-0013](0013-online-first-offline-cache.md)) sits behind the repository protocol in its own module. ViewModels learn only that data may be out of date.
