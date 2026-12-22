@@ -12,7 +12,7 @@ export const AI_TASKS = [
   "receipt", // read items from a supermarket receipt
   "recipe-extract", // turn a web page without JSON-LD into a recipe
   "recipe-generate", // invent a recipe from stock + diet
-  "meal-plan", // propose a weekly plan
+  "week-plan", // propose a weekly plan
   "prep-session", // merge recipes into a batch-cooking timeline
 ] as const;
 
