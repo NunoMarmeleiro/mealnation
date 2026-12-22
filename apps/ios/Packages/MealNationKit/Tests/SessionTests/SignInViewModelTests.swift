@@ -35,11 +35,27 @@ import Testing
   }
 
   @Test func staysAtTheEmailStepWhenSendingFails() async {
-    await client.setFailSendingCode(true)
+    await client.fail(with: .failed)
     model.email = "ana@example.com"
     await model.sendCode()
     #expect(model.step == .email)
     #expect(model.errorMessage != nil)
+  }
+
+  @Test(arguments: [
+    (SessionError.wrongCode, "That code didn't work. Check it, or ask for a new one."),
+    (.offline, "Couldn't sign you in. Check your connection, then try again."),
+    (.serverUnreachable, "Couldn't reach the server. Try again in a few minutes."),
+    (.failed, "Couldn't sign you in. Try again in a few minutes."),
+  ])
+  func saysWhyVerifyingFailed(error: SessionError, message: String) async {
+    model.email = "ana@example.com"
+    await model.sendCode()
+    await client.fail(with: error)
+    model.code = "123456"
+    await model.verify()
+    #expect(session.state == .signedOut)
+    #expect(model.errorMessage == message)
   }
 
   @Test func theRightCodeSignsIn() async {
