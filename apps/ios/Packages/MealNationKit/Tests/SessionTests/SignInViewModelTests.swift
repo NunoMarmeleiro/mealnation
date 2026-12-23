@@ -8,9 +8,36 @@ import Testing
   let model: SignInViewModel
 
   init() async {
-    session = SessionStore(client: client)
-    await session.restore()
+    let session = SessionStore(client: client)
+    Task { await session.follow() }
+    await session.wait(for: .signedOut(sessionEnded: false))
+    self.session = session
     model = SignInViewModel(session: session)
+  }
+
+  private func signIn() async {
+    model.email = "ana@example.com"
+    await model.sendCode()
+    model.code = "123456"
+    await model.verify()
+    await session.wait(for: .signedIn(userID: client.userID))
+  }
+
+  @Test func saysNothingExtraAfterTheUserSignsOut() async {
+    await signIn()
+    await session.signOut()
+    await session.wait(for: .signedOut(sessionEnded: false))
+    #expect(session.state == .signedOut(sessionEnded: false))
+    #expect(model.notice == nil)
+  }
+
+  @Test func explainsASessionThatEndedUntilTheUserSignsIn() async {
+    await signIn()
+    await client.endSession()
+    await session.wait(for: .signedOut(sessionEnded: true))
+    #expect(model.notice == "You've been signed out. Sign in again to continue.")
+    await signIn()
+    #expect(model.notice == nil)
   }
 
   @Test func startsAtTheEmailStep() {
@@ -60,7 +87,7 @@ import Testing
     await client.fail(with: error)
     model.code = "123456"
     await model.verify()
-    #expect(session.state == .signedOut)
+    #expect(session.state == .signedOut(sessionEnded: false))
     #expect(model.errorMessage == message)
   }
 
@@ -70,6 +97,7 @@ import Testing
     model.code = "123456"
     #expect(model.canVerify)
     await model.verify()
+    await session.wait(for: .signedIn(userID: client.userID))
     #expect(session.state == .signedIn(userID: client.userID))
     #expect(model.errorMessage == nil)
   }
@@ -79,7 +107,7 @@ import Testing
     await model.sendCode()
     model.code = "000000"
     await model.verify()
-    #expect(session.state == .signedOut)
+    #expect(session.state == .signedOut(sessionEnded: false))
     #expect(model.step == .code)
     #expect(model.errorMessage != nil)
   }

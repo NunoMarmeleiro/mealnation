@@ -9,15 +9,17 @@ struct RootView: View {
   let profiles: any ProfileRepository
 
   var body: some View {
-    switch session.state {
-    case .restoring:
-      ProgressView()
-        .task { await session.restore() }
-    case .signedOut:
-      SignInView(session: session)
-    case .signedIn:
-      Tabs(session: session, profiles: profiles)
+    Group {
+      switch session.state {
+      case .restoring:
+        ProgressView()
+      case .signedOut:
+        SignInView(session: session)
+      case .signedIn:
+        Tabs(session: session, profiles: profiles)
+      }
     }
+    .task { await session.follow() }
   }
 }
 

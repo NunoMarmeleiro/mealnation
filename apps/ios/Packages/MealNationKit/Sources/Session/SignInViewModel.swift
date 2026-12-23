@@ -25,6 +25,12 @@ public final class SignInViewModel {
     self.session = session
   }
 
+  /// Why sign-in is showing, when the user didn't sign out.
+  public var notice: String? {
+    guard session.state == .signedOut(sessionEnded: true) else { return nil }
+    return "You've been signed out. Sign in again to continue."
+  }
+
   private var normalizedEmail: String {
     email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
   }

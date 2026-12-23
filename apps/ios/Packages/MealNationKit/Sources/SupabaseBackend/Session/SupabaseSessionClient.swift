@@ -10,10 +10,17 @@ public final class SupabaseSessionClient: SessionClient {
     supabase = connection.client
   }
 
-  /// Reads the stored session without refreshing it, so a launch offline or with an expired
-  /// access token stays signed in; supabase-swift refreshes it once the server is reachable.
-  public func restoredUserID() async -> UUID? {
-    supabase.auth.currentSession?.user.id
+  /// supabase-swift starts with the stored session even if its access token has expired, and drops
+  /// it only when the server refuses the refresh, so an offline launch stays signed in.
+  public func signedInUserIDs() -> AsyncStream<UUID?> {
+    let changes = supabase.auth.authStateChanges
+    let (userIDs, continuation) = AsyncStream<UUID?>.makeStream()
+    let task = Task {
+      for await (_, session) in changes { continuation.yield(session?.user.id) }
+      continuation.finish()
+    }
+    continuation.onTermination = { _ in task.cancel() }
+    return userIDs
   }
 
   public func sendCode(to email: String) async throws(SessionError) {
@@ -24,9 +31,9 @@ public final class SupabaseSessionClient: SessionClient {
     }
   }
 
-  public func verify(email: String, code: String) async throws(SessionError) -> UUID {
+  public func verify(email: String, code: String) async throws(SessionError) {
     do {
-      return try await supabase.auth.verifyOTP(email: email, token: code, type: .email).user.id
+      try await supabase.auth.verifyOTP(email: email, token: code, type: .email)
     } catch {
       throw SessionError(error)
     }

@@ -3,6 +3,17 @@ import Session
 import Testing
 
 @MainActor @Suite struct SessionStoreTests {
+  /// A store that follows `client`, once it has reached `state`.
+  private func session(
+    following client: FakeSessionClient, reaching state: SessionStore.State
+  ) async -> SessionStore {
+    let session = SessionStore(client: client)
+    Task { await session.follow() }
+    await session.wait(for: state)
+    #expect(session.state == state)
+    return session
+  }
+
   @Test func startsRestoring() {
     let session = SessionStore(client: FakeSessionClient())
     #expect(session.state == .restoring)
@@ -10,27 +21,34 @@ import Testing
 
   @Test func aStoredSessionSignsInOnLaunch() async {
     let userID = UUID()
-    let session = SessionStore(client: FakeSessionClient(storedUserID: userID))
-    await session.restore()
-    #expect(session.state == .signedIn(userID: userID))
+    _ = await session(
+      following: FakeSessionClient(storedUserID: userID), reaching: .signedIn(userID: userID))
   }
 
   @Test func noStoredSessionShowsSignIn() async {
-    let session = SessionStore(client: FakeSessionClient())
-    await session.restore()
-    #expect(session.state == .signedOut)
+    _ = await session(following: FakeSessionClient(), reaching: .signedOut(sessionEnded: false))
   }
 
-  @Test func signingOutForgetsTheSession() async {
-    let client = FakeSessionClient(storedUserID: UUID())
-    let session = SessionStore(client: client)
-    await session.restore()
+  @Test func aSessionTheServerEndsShowsSignInAndSaysSo() async {
+    let userID = UUID()
+    let client = FakeSessionClient(storedUserID: userID)
+    let session = await session(following: client, reaching: .signedIn(userID: userID))
+    await client.endSession()
+    await session.wait(for: .signedOut(sessionEnded: true))
+    #expect(session.state == .signedOut(sessionEnded: true))
+  }
+
+  @Test(arguments: [nil, SessionError.offline])
+  func signingOutForgetsTheSessionEvenOffline(failure: SessionError?) async {
+    let userID = UUID()
+    let client = FakeSessionClient(storedUserID: userID)
+    if let failure { await client.fail(with: failure) }
+    let session = await session(following: client, reaching: .signedIn(userID: userID))
     await session.signOut()
-    #expect(session.state == .signedOut)
+    await session.wait(for: .signedOut(sessionEnded: false))
+    #expect(session.state == .signedOut(sessionEnded: false))
     #expect(await client.signOutCount == 1)
 
-    let nextLaunch = SessionStore(client: client)
-    await nextLaunch.restore()
-    #expect(nextLaunch.state == .signedOut)
+    _ = await self.session(following: client, reaching: .signedOut(sessionEnded: false))
   }
 }

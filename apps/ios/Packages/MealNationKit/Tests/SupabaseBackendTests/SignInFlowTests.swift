@@ -31,7 +31,8 @@ struct SignInFlowTests {
 
     try await auth.sendCode(to: email)
     let code = try await Self.latestCode(sentTo: email)
-    let userID = try await auth.verify(email: email, code: code)
+    try await auth.verify(email: email, code: code)
+    let userID = try #require(await auth.currentUserID())
 
     let members: [MemberRow] = try await connection.client.from("household_members")
       .select("role, joined_at").execute().value
@@ -40,12 +41,12 @@ struct SignInFlowTests {
     // The next launch finds the stored session.
     let relaunched = SupabaseSessionClient(
       connection: SupabaseConnection(config: Self.config, storage: storage))
-    #expect(await relaunched.restoredUserID() == userID)
+    #expect(await relaunched.currentUserID() == userID)
 
     try await relaunched.signOut()
     let afterSignOut = SupabaseSessionClient(
       connection: SupabaseConnection(config: Self.config, storage: storage))
-    #expect(await afterSignOut.restoredUserID() == nil)
+    #expect(await afterSignOut.currentUserID() == nil)
   }
 
   @Test func aWrongCodeDoesNotSignIn() async throws {
@@ -58,7 +59,31 @@ struct SignInFlowTests {
     await #expect(throws: SessionError.wrongCode) {
       try await auth.verify(email: email, code: wrong)
     }
-    #expect(await auth.restoredUserID() == nil)
+    #expect(await auth.currentUserID() == nil)
+  }
+
+  /// The server really ends the session: another device signs the user out everywhere.
+  @MainActor @Test func aSessionRevokedOnAnotherDeviceShowsSignIn() async throws {
+    let storage = InMemoryAuthStorage()
+    let connection = SupabaseConnection(config: Self.config, storage: storage)
+    let auth = SupabaseSessionClient(connection: connection)
+    let email = "revoked-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+    try await auth.sendCode(to: email)
+    try await auth.verify(email: email, code: try await Self.latestCode(sentTo: email))
+    let userID = try #require(await auth.currentUserID())
+
+    let otherStorage = InMemoryAuthStorage()
+    let key = "sb-127-auth-token"
+    try otherStorage.store(key: key, value: try #require(try storage.retrieve(key: key)))
+    let other = SupabaseConnection(config: Self.config, storage: otherStorage)
+
+    let session = SessionStore(client: auth)
+    let following = Task { await session.follow() }
+    defer { following.cancel() }
+    #expect(await eventually { session.state == .signedIn(userID: userID) })
+    try await other.client.auth.signOut(scope: .global)
+    _ = try? await connection.client.auth.refreshSession()
+    #expect(await eventually { session.state == .signedOut(sessionEnded: true) })
   }
 
   /// Polls Mailpit for the newest message to `email` and returns the 6-digit code in it.

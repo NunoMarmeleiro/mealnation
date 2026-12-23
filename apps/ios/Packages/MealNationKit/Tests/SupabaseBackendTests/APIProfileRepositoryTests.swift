@@ -39,14 +39,9 @@ import Testing
           ]))
   }
 
-  @Test func isSignedOutWithoutAValidToken() async {
-    let repository = repository(
-      status: .unauthorized, json: #"{"message": "Invalid JWT", "code": "INVALID_JWT"}"#)
-    await #expect(throws: ProfileError.signedOut) { try await repository.signedInUser() }
-  }
-
   @Test(arguments: [
-    (HTTPResponse.Status.notFound, #"{"message": "No profile", "code": "PROFILE_NOT_FOUND"}"#),
+    (HTTPResponse.Status.unauthorized, #"{"message": "Invalid JWT", "code": "INVALID_JWT"}"#),
+    (.notFound, #"{"message": "No profile", "code": "PROFILE_NOT_FOUND"}"#),
     (.internalServerError, #"{"message": "Failed", "code": "PROFILE_READ_FAILED"}"#),
     (.badGateway, "<html>bad gateway</html>"),
   ])

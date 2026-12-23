@@ -7,8 +7,6 @@ public protocol ProfileRepository: Sendable {
 
 /// Why the signed-in user could not be read.
 public enum ProfileError: Error, Equatable, Sendable {
-  /// No session, or one the server no longer accepts.
-  case signedOut
   /// The device has no network at all.
   case offline
   /// The server gave no answer: it is down, or nothing listens at its address.
