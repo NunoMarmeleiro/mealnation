@@ -22,17 +22,6 @@ import Testing
     #expect(viewModel.errorMessage != nil)
   }
 
-  @Test func explainsASignedOutLoadDifferentlyFromAFailure() async {
-    let signedOut = ProfileViewModel(
-      repository: FakeProfileRepository(user: nil, failure: .signedOut))
-    let failed = ProfileViewModel(repository: FakeProfileRepository(user: nil, failure: .failed))
-    await signedOut.load()
-    await failed.load()
-    #expect(signedOut.errorMessage != nil)
-    #expect(failed.errorMessage != nil)
-    #expect(signedOut.errorMessage != failed.errorMessage)
-  }
-
   @Test(arguments: [
     (
       ProfileError.offline,
@@ -46,15 +35,6 @@ import Testing
       repository: FakeProfileRepository(user: nil, failure: failure))
     await viewModel.load()
     #expect(viewModel.errorMessage == message)
-  }
-
-  @Test func forgetsTheLastUserOnceSignedOut() async {
-    let repository = FakeProfileRepository(user: ada)
-    let viewModel = ProfileViewModel(repository: repository)
-    await viewModel.load()
-    await repository.setUser(nil, failure: .signedOut)
-    await viewModel.load()
-    #expect(viewModel.user == nil)
   }
 
   @Test func keepsTheLastUserWhenAReloadFails() async {

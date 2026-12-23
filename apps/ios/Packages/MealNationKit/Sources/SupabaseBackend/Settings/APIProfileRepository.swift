@@ -16,7 +16,7 @@ public struct APIProfileRepository: ProfileRepository {
     self.api = api
   }
 
-  /// A 401 means signed out (ADR-0018: known errors to the feature's error, the rest to `.failed`).
+  /// A 401 is an ordinary failure: a session that ended is Session's to handle (ADR-0018).
   public func signedInUser() async throws(ProfileError) -> SignedInUser {
     let response: Operations.GetMe.Output
     do {
@@ -29,11 +29,9 @@ public struct APIProfileRepository: ProfileRepository {
     case .ok(let ok):
       guard let body = try? ok.body.json, let user = SignedInUser(body) else { throw .failed }
       return user
-    case .unauthorized:
-      throw .signedOut
     case .undocumented(let statusCode, _):
       throw ProfileError(RequestFailure(statusCode: statusCode))
-    case .notFound, .internalServerError:
+    case .unauthorized, .notFound, .internalServerError:
       throw .failed
     }
   }

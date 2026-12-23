@@ -101,6 +101,8 @@ View → ViewModel → repository protocol ← SupabaseBackend → Postgres
 | `SupabaseBackend` | The infrastructure project that implements those interfaces |
 | App shell (`MealNationApp`, `RootView`) | `Program.cs` or a Spring configuration class: it builds the objects and passes them in, with no DI container |
 
+When the session ends, `SessionStore` hears it and the shell shows sign-in, so a feature never handles "signed out" (ADR-0018).
+
 There is no controller or service layer of ours between the app and the database. Supabase exposes tables, views and functions in `public` as a REST API; supabase-swift calls it with the user's token. RLS then works like a `where` clause that Postgres adds to every query for that user.
 
 ## Contract

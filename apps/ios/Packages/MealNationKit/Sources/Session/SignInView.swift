@@ -11,6 +11,9 @@ public struct SignInView: View {
   public var body: some View {
     NavigationStack {
       Form {
+        if let notice = viewModel.notice {
+          Section { Text(notice) }
+        }
         switch viewModel.step {
         case .email:
           Section {

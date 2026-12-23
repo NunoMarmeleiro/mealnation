@@ -27,6 +27,6 @@ import Testing
 
     let auth = SupabaseSessionClient(
       connection: SupabaseConnection(config: Self.offline, storage: storage))
-    #expect(await auth.restoredUserID() == userID)
+    #expect(await auth.currentUserID() == userID)
   }
 }
