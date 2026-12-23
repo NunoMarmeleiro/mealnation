@@ -14,12 +14,12 @@ using (id = (select auth.uid()))
 with check (id = (select auth.uid()));
 
 -- Of a profile, only the name is the user's to change.
-revoke update on public.profiles from authenticated, anon;
+grant select, update (name) on public.profiles to authenticated;
 
-grant update (name) on public.profiles to authenticated;
-
--- Households and memberships are created only by the activation trigger for now; joining and
+-- Read only: households and memberships are created by the activation trigger for now; joining and
 -- leaving come with invites (F10).
+grant select on public.households, public.household_members to authenticated;
+
 create policy "members read their households" on public.households
 for select to authenticated
 using (id in (select private.household_ids_for((select auth.uid()))));

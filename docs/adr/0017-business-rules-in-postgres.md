@@ -16,6 +16,7 @@ iOS now and Android later share one Supabase backend. ADR-0008 let shared rules 
 - Every business rule lives in Postgres. The `api` Edge Function handles AI and external services, makes no business decisions and returns proposals only. A confirmed proposal is saved by a Postgres function.
 - Use the first tool that can express the rule: type, key or constraint; RLS policy or grant; view; function; trigger. [architecture.md](../architecture.md#where-a-rule-goes) says what each is for. No stored procedures.
 - Simple single-table edits stay direct writes under constraints and RLS. Once an action has a function, direct writes to the columns it controls are revoked.
+- A table or view in `public` grants nothing by default: its schema file states what signed-in users may do, and `anon` gets nothing. A request without a user token then fails instead of returning no rows, which a client could mistake for empty data (added in #44).
 - A function that writes columns its caller cannot write runs with definer rights, which can bypass RLS. It fixes its `search_path`, checks for itself that the caller may act on the household, and is executable only by signed-in users. Views run with the caller's rights.
 
 **Names and schemas**

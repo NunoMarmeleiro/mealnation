@@ -34,6 +34,7 @@ Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `
 
 - Stock changes only through rows inserted in `stock_movements` (the ledger); `stock_items.quantity` is derived from it.
 - Every table has RLS enabled with policies scoped to the caller's household. `supabase/tests/rls_test.sql` enforces this.
+- Every table and view in `public` grants `authenticated` only what the app needs, in its schema file, and `anon` nothing. `supabase/tests/grants_test.sql` enforces this.
 - Units are canonical: g, ml, `unit`. Nutrients are per 100 g (or 100 ml). The server converts other units.
 - Swift enum raw values in `Domain` equal the Postgres enum labels; change both together.
 - AI output is parsed by a Zod schema and returned as a **proposal**. After the user reviews and confirms it, a Postgres function saves it.
