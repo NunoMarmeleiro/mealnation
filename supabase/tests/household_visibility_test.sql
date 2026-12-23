@@ -73,8 +73,8 @@ select throws_ok(
 -- Not signed in.
 reset role;
 set local role anon;
-select is_empty('select 1 from public.profiles', 'anon sees no profiles');
-select is_empty('select 1 from public.households', 'anon sees no households');
+select throws_ok('select 1 from public.profiles', '42501', null, 'anon cannot read profiles');
+select throws_ok('select 1 from public.households', '42501', null, 'anon cannot read households');
 
 reset role;
 select is(

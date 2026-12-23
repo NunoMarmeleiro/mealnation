@@ -6,7 +6,7 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 **M1: Auth + recipes + weekly meal-prep calendar**: start with [F01](features/F01-onboarding-diet-profile.md) (auth, profile, household trigger, foods seed), then manual recipes ([F04](features/F04-recipes.md)) and the week calendar with planned meals ([F05](features/F05-weekly-meal-prep-calendar.md)). The meal-prep calendar is the core; stock comes in M4 ([ADR-0015](adr/0015-meal-prep-core-batches.md)).
 
-Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding); each adds its own tables to the schema files with pgTAP tests. By hand: run `scripts/local_backend.sh` (function output is also in `.logs/api.log`), type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the M1 sign-in item; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
+Next concrete step: #45 (the Session module notices when a session ends), then #6 (common foods catalogue) and #7 (diet profile onboarding); each adds its own tables to the schema files with pgTAP tests. By hand: run `scripts/local_backend.sh` (function output is also in `.logs/api.log`), type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the M1 sign-in item; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
 
 ## Milestones
 
@@ -46,6 +46,7 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 
 One line each: what changed and where its details are.
 
+- 2026-12-23: #44 tables in `public` grant nothing by default, and `anon` has no access, so a read without a user token fails instead of looking empty ([ADR-0017](adr/0017-business-rules-in-postgres.md)).
 - 2026-12-22: #41 `scripts/check_feature_errors.pl` (`ios` area) makes every protocol in a feature module throw that feature's error; the sign-in client now throws `SessionError` ([ADR-0018](adr/0018-ios-feature-modules.md)).
 - 2026-12-22: #42 `scripts/check_glossary.ts` fails on identifiers that use a glossary _Avoid_ word (it renamed the AI task `meal-plan` to `week-plan`); a rule for copied code, met by the Hono bridge.
 - 2026-12-22: #40 `route_contract_test.ts` makes every `api` route that is not public answer 401 without a token and declare its 401 and 500 (`route_violations.ts`).
