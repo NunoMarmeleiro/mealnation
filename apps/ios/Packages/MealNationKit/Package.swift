@@ -48,6 +48,6 @@ let package = Package(
     .testTarget(name: "APIClientTests", dependencies: ["APIClient", openAPIRuntime, httpTypes]),
     .testTarget(
       name: "SupabaseBackendTests",
-      dependencies: ["SupabaseBackend", "APIClient", "Common", openAPIRuntime, httpTypes]),
+      dependencies: ["SupabaseBackend", "Common"]),
   ]
 )

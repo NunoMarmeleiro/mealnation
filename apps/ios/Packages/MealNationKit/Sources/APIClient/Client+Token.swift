@@ -4,13 +4,13 @@ import OpenAPIURLSession
 
 extension Client {
   /// A client for the `api` Edge Function at `serverURL` (`<Supabase URL>/functions/v1`) that sends
-  /// the token `token` returns with every request.
+  /// the token `token` returns with every request, through `session`.
   public init(
     serverURL: URL, token: @escaping @Sendable () async throws -> String?,
-    transport: any ClientTransport = URLSessionTransport()
+    session: URLSession
   ) {
     self.init(
-      serverURL: serverURL, transport: transport, middlewares: [BearerTokenMiddleware(token: token)]
-    )
+      serverURL: serverURL, transport: URLSessionTransport(configuration: .init(session: session)),
+      middlewares: [BearerTokenMiddleware(token: token)])
   }
 }

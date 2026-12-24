@@ -63,10 +63,21 @@ final class StubProtocol: URLProtocol {
     return URLSession(configuration: configuration)
   }()
 
-  static func url(answering answer: Answer) -> URL {
+  /// `auth` answers the requests to Supabase Auth, when they need another answer.
+  static func url(answering answer: Answer, auth: Answer? = nil) -> URL {
     let host = "\(UUID().uuidString.lowercased()).test"
-    lock.withLock { answers[host] = answer }
+    lock.withLock {
+      answers[host] = answer
+      answers["\(host)/auth"] = auth
+    }
     return URL(string: "http://\(host)")!
+  }
+
+  private static func answer(to url: URL) -> Answer? {
+    guard let host = url.host() else { return nil }
+    return lock.withLock {
+      (url.path().hasPrefix("/auth/") ? answers["\(host)/auth"] : nil) ?? answers[host]
+    }
   }
 
   override class func canInit(with request: URLRequest) -> Bool { true }
@@ -74,9 +85,7 @@ final class StubProtocol: URLProtocol {
   override func stopLoading() {}
 
   override func startLoading() {
-    guard let url = request.url, let host = url.host(),
-      let answer = Self.lock.withLock({ Self.answers[host] })
-    else {
+    guard let url = request.url, let answer = Self.answer(to: url) else {
       client?.urlProtocol(self, didFailWithError: URLError(.badURL))
       return
     }

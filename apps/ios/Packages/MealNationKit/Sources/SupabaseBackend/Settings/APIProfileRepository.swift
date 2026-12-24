@@ -8,11 +8,7 @@ public struct APIProfileRepository: ProfileRepository {
   private let api: Client
 
   public init(connection: SupabaseConnection) {
-    self.init(api: connection.api)
-  }
-
-  package init(api: Client) {
-    self.api = api
+    api = connection.api
   }
 
   /// A 401 is an ordinary failure: a session that ended is Session's to handle (ADR-0018).

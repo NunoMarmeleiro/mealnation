@@ -49,24 +49,29 @@ import Testing
   /// The app as launched with a stored session whose access token has expired.
   private func launch(answering answer: StubProtocol.Answer) throws -> App {
     let url = StubProtocol.url(answering: answer)
-    let expired = Supabase.Session(
-      accessToken: "expired-access-token", tokenType: "bearer", expiresIn: 3600,
-      expiresAt: Date.now.addingTimeInterval(-3600).timeIntervalSince1970,
-      refreshToken: "refresh-token",
-      user: User(
-        id: userID, appMetadata: [:], userMetadata: [:], aud: "authenticated",
-        createdAt: .now, updatedAt: .now))
-    let storage = InMemoryAuthStorage()
-    // supabase-swift names the key after the host's first label.
-    let project = try #require(url.host()?.split(separator: ".").first)
-    try storage.store(key: "sb-\(project)-auth-token", value: JSONEncoder().encode(expired))
     let connection = SupabaseConnection(
       config: SupabaseConfig(url: url, publishableKey: "sb_publishable_stub"),
-      storage: storage, session: StubProtocol.session)
+      storage: try expiredSession(of: userID, at: url), session: StubProtocol.session)
     let session = SessionStore(client: SupabaseSessionClient(connection: connection))
     return App(
       session: session, connection: connection, following: Task { await session.follow() })
   }
+}
+
+/// What a device stores for a user of the Supabase at `url` whose access token has expired.
+func expiredSession(of userID: UUID, at url: URL) throws -> InMemoryAuthStorage {
+  let expired = Supabase.Session(
+    accessToken: "expired-access-token", tokenType: "bearer", expiresIn: 3600,
+    expiresAt: Date.now.addingTimeInterval(-3600).timeIntervalSince1970,
+    refreshToken: "refresh-token",
+    user: User(
+      id: userID, appMetadata: [:], userMetadata: [:], aud: "authenticated",
+      createdAt: .now, updatedAt: .now))
+  let storage = InMemoryAuthStorage()
+  // supabase-swift names the key after the host's first label.
+  let project = try #require(url.host()?.split(separator: ".").first)
+  try storage.store(key: "sb-\(project)-auth-token", value: JSONEncoder().encode(expired))
+  return storage
 }
 
 extension SessionClient {
