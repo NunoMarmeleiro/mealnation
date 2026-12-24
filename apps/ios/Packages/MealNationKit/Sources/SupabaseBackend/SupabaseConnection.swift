@@ -23,9 +23,9 @@ public struct SupabaseConnection: Sendable {
       options: SupabaseClientOptions(
         auth: .init(storage: storage, emitLocalSessionAsInitialSession: true),
         global: .init(session: session)))
-    api = Client(serverURL: config.url.appending(path: "functions/v1")) { [client] in
-      try await Self.accessToken(of: client)
-    }
+    api = Client(
+      serverURL: config.url.appending(path: "functions/v1"),
+      token: { [client] in try await Self.accessToken(of: client) }, session: session)
   }
 
   /// The signed-in user's access token, refreshed first if expired; nil when nobody is signed in.

@@ -23,11 +23,11 @@ import Testing
 
   @Test(arguments: [
     (
-      ProfileError.offline,
+      ProfileError.request(.offline),
       "Couldn't load your profile. Check your connection, then try again."
     ),
-    (.serverUnreachable, "Couldn't reach the server. Try again in a few minutes."),
-    (.failed, "Couldn't load your profile. Try again in a few minutes."),
+    (.request(.serverUnreachable), "Couldn't reach the server. Try again in a few minutes."),
+    (.request(.failed), "Couldn't load your profile. Try again in a few minutes."),
   ])
   func blamesTheConnectionOnlyWhenOffline(failure: ProfileError, message: String) async {
     let viewModel = ProfileViewModel(

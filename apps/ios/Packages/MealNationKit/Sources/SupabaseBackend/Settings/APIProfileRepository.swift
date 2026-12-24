@@ -1,6 +1,6 @@
 import APIClient
+import Common
 import Foundation
-import OpenAPIRuntime
 import Settings
 
 /// `ProfileRepository` on `GET /api/me`. Generated types stop here (ADR-0018).
@@ -8,11 +8,7 @@ public struct APIProfileRepository: ProfileRepository {
   private let api: Client
 
   public init(connection: SupabaseConnection) {
-    self.init(api: connection.api)
-  }
-
-  package init(api: Client) {
-    self.api = api
+    api = connection.api
   }
 
   /// A 401 is an ordinary failure: a session that ended is Session's to handle (ADR-0018).
@@ -21,27 +17,18 @@ public struct APIProfileRepository: ProfileRepository {
     do {
       response = try await api.getMe()
     } catch {
-      // The generated client wraps the transport's error in a `ClientError`.
-      throw ProfileError(RequestFailure((error as? ClientError)?.underlyingError ?? error))
+      throw .request(RequestFailure(error))
     }
     switch response {
     case .ok(let ok):
-      guard let body = try? ok.body.json, let user = SignedInUser(body) else { throw .failed }
+      guard let body = try? ok.body.json, let user = SignedInUser(body) else {
+        throw .request(.failed)
+      }
       return user
     case .undocumented(let statusCode, _):
-      throw ProfileError(RequestFailure(statusCode: statusCode))
+      throw .request(RequestFailure(statusCode: statusCode))
     case .unauthorized, .notFound, .internalServerError:
-      throw .failed
-    }
-  }
-}
-
-extension ProfileError {
-  fileprivate init(_ failure: RequestFailure) {
-    switch failure {
-    case .offline: self = .offline
-    case .serverUnreachable: self = .serverUnreachable
-    case .other: self = .failed
+      throw .request(.failed)
     }
   }
 }

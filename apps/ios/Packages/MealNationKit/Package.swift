@@ -22,10 +22,12 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-http-types.git", from: "1.8.0"),
   ],
   targets: [
+    // What no feature owns. Depends on nothing (ADR-0020).
+    .target(name: "Common"),
     // Sign-in state and screens. Talks to auth only through the `SessionClient` protocol.
-    .target(name: "Session"),
+    .target(name: "Session", dependencies: ["Common"]),
     // The Settings tab: the signed-in user's profile and households.
-    .target(name: "Settings"),
+    .target(name: "Settings", dependencies: ["Common"]),
     // The client generated at build time from contracts/openapi.json (symlinked into the target).
     .target(
       name: "APIClient",
@@ -38,14 +40,14 @@ let package = Package(
     .target(
       name: "SupabaseBackend",
       dependencies: [
-        "Session", "Settings", "APIClient", openAPIRuntime,
+        "Common", "Session", "Settings", "APIClient", openAPIRuntime,
         .product(name: "Supabase", package: "supabase-swift"),
       ]),
-    .testTarget(name: "SessionTests", dependencies: ["Session"]),
-    .testTarget(name: "SettingsTests", dependencies: ["Settings"]),
+    .testTarget(name: "SessionTests", dependencies: ["Session", "Common"]),
+    .testTarget(name: "SettingsTests", dependencies: ["Settings", "Common"]),
     .testTarget(name: "APIClientTests", dependencies: ["APIClient", openAPIRuntime, httpTypes]),
     .testTarget(
       name: "SupabaseBackendTests",
-      dependencies: ["SupabaseBackend", "APIClient", openAPIRuntime, httpTypes]),
+      dependencies: ["SupabaseBackend", "Common"]),
   ]
 )

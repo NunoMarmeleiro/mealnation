@@ -1,3 +1,4 @@
+import Common
 import Foundation
 
 /// What the app needs from auth: email-code sign-in (ADR-0014), a session that survives launches,
@@ -19,10 +20,5 @@ public protocol SessionClient: Sendable {
 public enum SessionError: Error, Equatable, Sendable {
   /// The code is wrong or has expired; the server does not say which.
   case wrongCode
-  /// The device has no network at all.
-  case offline
-  /// The server gave no answer: it is down, or nothing listens at its address.
-  case serverUnreachable
-  /// Anything else, such as an error the server reports.
-  case failed
+  case request(RequestFailure)
 }

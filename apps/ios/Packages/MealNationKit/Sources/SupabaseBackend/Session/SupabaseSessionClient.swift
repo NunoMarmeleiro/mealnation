@@ -1,3 +1,4 @@
+import Common
 import Foundation
 import Session
 import Supabase
@@ -49,24 +50,12 @@ public final class SupabaseSessionClient: SessionClient {
 }
 
 extension SessionError {
-  /// Known errors to the feature's error, the rest to `.failed` (ADR-0018).
+  /// Known errors to the feature's error, the rest to a `RequestFailure` (ADR-0018).
   fileprivate init(_ error: any Error) {
-    guard case AuthError.api(_, let code, _, let response) = error else {
-      self.init(RequestFailure(error))
-      return
-    }
-    if code == .otpExpired {
+    if case AuthError.api(_, .otpExpired, _, _) = error {
       self = .wrongCode
     } else {
-      self.init(RequestFailure(statusCode: response.statusCode))
-    }
-  }
-
-  private init(_ failure: RequestFailure) {
-    switch failure {
-    case .offline: self = .offline
-    case .serverUnreachable: self = .serverUnreachable
-    case .other: self = .failed
+      self = .request(RequestFailure(error))
     }
   }
 }

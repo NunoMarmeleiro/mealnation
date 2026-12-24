@@ -62,10 +62,16 @@ import Testing
   }
 
   @Test(arguments: [
-    (SessionError.offline, "Couldn't send the code. Check your connection, then try again."),
-    (.serverUnreachable, "Couldn't reach the server. Try again in a few minutes."),
+    (
+      SessionError.request(.offline),
+      "Couldn't send the code. Check your connection, then try again."
+    ),
+    (.request(.serverUnreachable), "Couldn't reach the server. Try again in a few minutes."),
     (.wrongCode, "Couldn't send the code. Check the email, then try again in a few minutes."),
-    (.failed, "Couldn't send the code. Check the email, then try again in a few minutes."),
+    (
+      .request(.failed),
+      "Couldn't send the code. Check the email, then try again in a few minutes."
+    ),
   ])
   func staysAtTheEmailStepAndSaysWhySendingFailed(error: SessionError, message: String) async {
     await client.fail(with: error)
@@ -77,9 +83,9 @@ import Testing
 
   @Test(arguments: [
     (SessionError.wrongCode, "That code didn't work. Check it, or ask for a new one."),
-    (.offline, "Couldn't sign you in. Check your connection, then try again."),
-    (.serverUnreachable, "Couldn't reach the server. Try again in a few minutes."),
-    (.failed, "Couldn't sign you in. Try again in a few minutes."),
+    (.request(.offline), "Couldn't sign you in. Check your connection, then try again."),
+    (.request(.serverUnreachable), "Couldn't reach the server. Try again in a few minutes."),
+    (.request(.failed), "Couldn't sign you in. Try again in a few minutes."),
   ])
   func saysWhyVerifyingFailed(error: SessionError, message: String) async {
     model.email = "ana@example.com"

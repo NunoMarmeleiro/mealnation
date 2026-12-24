@@ -15,7 +15,7 @@ ADR-0018 put types shared by features in one `Domain` module. In practice it hel
 - **`Domain/` stays clean**: it imports only Foundation, `Common` and other features. `scripts/check_feature_errors.pl` enforces this, because the compiler doesn't separate folders of one module.
 - **Types that several features use** belong to the feature that owns the concept. Foods, Recipes and Stock are each a boundary: Foods owns `Food`, and Recipes and Stock import it instead of copying it or keeping only its name.
 - **Imports between features** are for domain types only, and go one way; Swift packages reject a cycle. The shell still connects screens.
-- **`Common`** holds only what no feature owns, such as why a request failed. It is created with its first type and depends on nothing.
+- **`Common`** holds only what no feature owns, such as why a request failed. It depends on nothing.
 - **`SupabaseBackend`** stays one module with a folder per feature.
 - **An `Application/` folder** is added to a feature only when two of its ViewModels need the same logic.
 
