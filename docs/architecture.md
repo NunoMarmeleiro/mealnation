@@ -44,7 +44,7 @@ flowchart LR
 | Component | Tech | Responsibility |
 |---|---|---|
 | iOS app | Swift 6, SwiftUI, `@Observable`, iOS 18+ | Screens (weekly calendar first), camera and barcode capture, review screens for AI proposals, offline cache |
-| `MealNationKit` | Local Swift package | All app code except the app shell: `Domain`, `Session` (sign-in), `Settings`, `APIClient` and `SupabaseBackend` now; later one module per feature |
+| `MealNationKit` | Local Swift package | All app code except the app shell: `Session` (sign-in), `Settings`, `APIClient` and `SupabaseBackend` now; later one module per feature |
 | Postgres | Supabase | Source of truth; all business rules; RLS isolates households |
 | Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI and external data lookups, returned as proposals; contract owner |
 | Android app (M10) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
@@ -89,14 +89,24 @@ View → ViewModel → repository protocol ← SupabaseBackend → Postgres
        (inside a feature module)         (one module, a folder per feature)
 ```
 
-[ADR-0018](adr/0018-ios-feature-modules.md) has the rules. For a reader who knows Java or C#:
+[ADR-0018](adr/0018-ios-feature-modules.md) and [ADR-0020](adr/0020-boundaries-own-their-domain.md) have the rules. Each feature module is one boundary:
+
+```
+Settings/
+├── Domain/   Profile, Member, ProfileRepository, ProfileError
+└── UI/       SettingsView, ProfileViewModel
+```
+
+For a reader who knows Java or C#:
 
 | Here | Closest equivalent |
 |---|---|
 | Module (a target in `MealNationKit`) | A .NET project or Maven module; the compiler enforces its dependencies |
+| `UI/` in a feature | Presentation and application layers together: a ViewModel is the application service of one screen |
 | View (SwiftUI) | A template that redraws itself when the state it reads changes |
 | `…ViewModel` (`@Observable`) | A WPF ViewModel, without writing `INotifyPropertyChanged` by hand: one screen's state and actions |
 | `…Store` | A singleton service holding app-wide state, such as the session |
+| `Domain/` in a feature | The domain layer of one module in a modular monolith |
 | Repository protocol | A repository interface, declared by the feature that uses it |
 | `SupabaseBackend` | The infrastructure project that implements those interfaces |
 | App shell (`MealNationApp`, `RootView`) | `Program.cs` or a Spring configuration class: it builds the objects and passes them in, with no DI container |
@@ -151,7 +161,7 @@ Conventions:
 - Quantities are `numeric` in canonical units (`measure_unit` enum: `g`, `ml`, `unit`). Nutrients are stored per 100 g (or 100 ml) in a `jsonb` keyed by nutrient code, plus real columns for kcal and macros for fast sums.
 - `stock_items.quantity` is maintained by a trigger on `stock_movements` insert ([ADR-0009](adr/0009-stock-ledger.md)). Clients insert movements through `record_stock_movement(...)`; they never update quantity directly.
 - A batch's portions left is derived (portions cooked − portions of its planned meals marked eaten), never stored by clients.
-- Enums shared with clients (`stock_location`, `measure_unit`, `diet_type`, and `meal_slot` from M1) must match `MealNationKit/Domain` raw values (`DatabaseEnumContractTests` guards the Swift side).
+- Enums shared with clients (`stock_location`, `measure_unit`, `diet_type`, and `meal_slot` from M1) must match the raw values of the Swift enum in the owning feature's `Domain/` folder (a `DatabaseEnumContractTests` suite per feature guards the Swift side).
 - Timestamps are `timestamptz`; dates the user thinks of as days (expiry, eat-by, plan date) are `date`.
 
 ## How to add a feature
@@ -159,8 +169,8 @@ Conventions:
 Work from the database up: each step can be tested before the next one starts.
 
 1. **Database**: in the boundary's folder under `supabase/schemas/`, the tables, constraints, RLS policies and grants, then views and functions for the rules. Generate the migration from them ([ADR-0019](adr/0019-schema-files.md)). Test it with pgTAP as a signed-in user.
-2. **`Domain`**: the types that several features share.
-3. **Feature module**: the repository protocol, the ViewModel and the View. Test the ViewModel with a fake repository.
+2. **Feature module, `Domain/`**: the types, the feature's error and the repository protocol. No UI or Supabase imports.
+3. **Feature module, `UI/`**: the ViewModel and the View. Test the ViewModel with a fake repository.
 4. **`SupabaseBackend`**: a folder for the feature that implements the protocol and maps rows and error codes.
 5. **App shell**: create the repository with the shared connection, pass it to the ViewModel and show the View.
 
@@ -176,7 +186,7 @@ The user taps "Copy last week" in the week view:
 |---|---|---|
 | 1 | `WeekPlanView` in `PlanFeature` | The button calls `viewModel.copyLastWeek()`. No logic here. |
 | 2 | `WeekPlanViewModel` in `PlanFeature` | Calls the repository, then reloads the week or sets an error message. |
-| 3 | `WeekPlanRepository` in `PlanFeature` | The protocol: what the screen needs, in `Domain` types. |
+| 3 | `WeekPlanRepository` in `PlanFeature` | The protocol: what the screen needs, in domain types. |
 | 4 | `SupabaseWeekPlanRepository` in `SupabaseBackend` | Sends `POST /rest/v1/rpc/copy_week` through supabase-swift, and translates errors. |
 | 5 | `copy_week` in Postgres | Copies the rows in one transaction, as the signed-in user. |
 

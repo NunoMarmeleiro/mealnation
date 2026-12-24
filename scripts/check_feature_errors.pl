@@ -1,7 +1,8 @@
 #!/usr/bin/env perl
 # Fails when a protocol declared in a feature module has a throwing requirement that doesn't use
 # typed throws of an error type declared in the same module (ADR-0018: SupabaseBackend turns known
-# errors into the feature's Swift errors).
+# errors into the feature's Swift errors), or when a file in a feature's Domain folder imports
+# anything but Foundation, Common or another feature (ADR-0020).
 #
 # Every protocol of a feature counts, whatever its name: SessionClient is as much a repository
 # protocol as ProfileRepository. Every module is a feature unless listed in %shared.
@@ -13,11 +14,12 @@ use strict;
 use warnings;
 use File::Find;
 
-my %shared = map { $_ => 1 } qw(Domain APIClient SupabaseBackend);
+my %shared = map { $_ => 1 } qw(Common APIClient SupabaseBackend);
 
 my $sources = shift // die "usage: $0 <Sources directory>\n";
 opendir my $dir, $sources or die "$sources: $!\n";
 my @features = sort grep { !/^\./ && !$shared{$_} && -d "$sources/$_" } readdir $dir;
+my %domain_may_import = map { $_ => 1 } qw(Foundation Common), @features;
 
 # Replaces everything but newlines with spaces, so offsets and line numbers stay right.
 sub blank { my $text = shift; $text =~ s/[^\n]/ /g; return $text }
@@ -82,6 +84,15 @@ for my $feature (@features) {
   my %own = map { $_ => 1, "$feature.$_" => 1 } error_types($feature, join "\n", values %code);
 
   for my $path (sort keys %code) {
+    if ($path =~ m{^\Q$sources/$feature\E/Domain/}) {
+      while ($code{$path} =~ /^[^\S\n]*(?:@\w+\s+|(?:public|package|internal|fileprivate|private)\s+)*import\s+(?:(?:struct|class|enum|protocol|typealias|func|let|var)\s+)?(\w+)/gm) {
+        my ($module, $end) = ($1, $+[0]);
+        next if $domain_may_import{$module};
+        my $line = 1 + (substr($code{$path}, 0, $end) =~ tr/\n//);
+        print "$path:$line: a Domain folder may not import $module (ADR-0020)\n";
+        $bad = 1;
+      }
+    }
     while ($code{$path} =~ /\bprotocol\s+(\w+)[^{}]*(\{(?:[^{}]++|(?2))*+\})/g) {
       my ($protocol, $body, $start) = ($1, $2, $-[2]);
       $protocols++;

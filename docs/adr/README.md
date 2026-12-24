@@ -23,3 +23,4 @@ Copy [0000-template.md](0000-template.md) for a new decision. Number sequentiall
 | [0017](0017-business-rules-in-postgres.md) | Business rules in Postgres; the API for AI and external services | Accepted |
 | [0018](0018-ios-feature-modules.md) | iOS feature modules with ViewModels and repository protocols | Accepted |
 | [0019](0019-schema-files.md) | Schema files describe the database; migrations are generated | Accepted |
+| [0020](0020-boundaries-own-their-domain.md) | Each iOS feature owns its domain types | Accepted |

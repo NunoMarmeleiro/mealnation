@@ -36,7 +36,7 @@ Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `
 - Every table has RLS enabled with policies scoped to the caller's household. `supabase/tests/rls_test.sql` enforces this.
 - Every table and view in `public` grants `authenticated` only what the app needs, in its schema file, and `anon` nothing. `supabase/tests/grants_test.sql` enforces this.
 - Units are canonical: g, ml, `unit`. Nutrients are per 100 g (or 100 ml). The server converts other units.
-- Swift enum raw values in `Domain` equal the Postgres enum labels; change both together.
+- Swift enum raw values in a feature's `Domain/` folder equal the Postgres enum labels; change both together.
 - AI output is parsed by a Zod schema and returned as a **proposal**. After the user reviews and confirms it, a Postgres function saves it.
 - Feature code asks for a model by task (`modelFor("receipt")`). A new task goes in `AI_TASKS` and `supabase/functions/.env.example`.
 - Secrets live in `supabase/functions/.env` and `apps/ios/Config/Secrets.xcconfig` (gitignored). The app holds only the Supabase URL and publishable key.
@@ -50,8 +50,8 @@ Enforced by `.claude/settings.json`, not by these notes: pushing to `main` and `
 - **Client → Postgres** (supabase-swift) for reads and simple single-table writes under RLS. An action that involves a decision or several tables is a Postgres function called by RPC; direct writes to the columns it controls are revoked.
 - **Client → `api` Edge Function** only for what calls an LLM or external service. It makes no business decisions and returns proposals. Every route except `/api/health` and `/api/openapi.json` sits behind the auth middleware and uses the caller-scoped client. Any use of the admin client carries a comment saying why.
 - **`api` owns the contract**: routes are Zod-defined in `app.ts`; clients generate from `contracts/openapi.json`.
-- **iOS app target is a shell** (`MealNationApp`, `RootView`). All other Swift code lives in `MealNationKit`, one SPM target per feature plus shared targets such as `Domain`, which depends on nothing, and `SupabaseBackend`, the only one that knows supabase-swift.
-- **iOS features**: View → `…ViewModel` → repository protocol owned by the feature, implemented in `SupabaseBackend`. Features never import each other; the shell connects them ([iOS app](docs/architecture.md#ios-app)).
+- **iOS app target is a shell** (`MealNationApp`, `RootView`). All other Swift code lives in `MealNationKit`, one SPM target per feature plus shared targets such as `SupabaseBackend`, the only one that knows supabase-swift.
+- **iOS features**: View → `…ViewModel` → repository protocol owned by the feature, implemented in `SupabaseBackend`. Each feature owns its types, errors and protocols in its `Domain/` folder and its screens in `UI/`; what no feature owns goes in a `Common` target ([ADR-0020](docs/adr/0020-boundaries-own-their-domain.md)). Features don't import each other, except for the domain types another one owns, such as `Food`; the shell connects them ([iOS app](docs/architecture.md#ios-app)).
 
 ## Definition of done
 
