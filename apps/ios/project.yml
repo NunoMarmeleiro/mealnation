@@ -23,8 +23,6 @@ targets:
     sources: [MealNation]
     dependencies:
       - package: MealNationKit
-        product: Domain
-      - package: MealNationKit
         product: Session
       - package: MealNationKit
         product: Settings
@@ -48,7 +46,6 @@ schemes:
         MealNation: all
     test:
       targets:
-        - package: MealNationKit/DomainTests
         - package: MealNationKit/SessionTests
         - package: MealNationKit/SettingsTests
         - package: MealNationKit/APIClientTests

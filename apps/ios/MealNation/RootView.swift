@@ -1,4 +1,3 @@
-import Domain
 import Session
 import Settings
 import SwiftUI
@@ -38,12 +37,7 @@ private struct Tabs: View {
         }
       }
       Tab("Stock", systemImage: "refrigerator") {
-        NavigationStack {
-          List(StockLocation.allCases, id: \.self) { location in
-            Label(location.title, systemImage: location.systemImage)
-          }
-          .navigationTitle("Stock")
-        }
+        Placeholder(title: "Stock", systemImage: "refrigerator", milestone: "M4")
       }
       Tab("Shop", systemImage: "cart") {
         Placeholder(title: "Shop", systemImage: "cart", milestone: "M6")

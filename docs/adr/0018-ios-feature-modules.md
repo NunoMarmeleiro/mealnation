@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-18
+- Changed by: [ADR-0020](0020-boundaries-own-their-domain.md), which replaces the shared `Domain` module and lets a feature import another's domain types
 
 Builds on [ADR-0003](0003-xcodegen-and-spm-modules.md), which put the code in one Swift package with a module per feature.
 

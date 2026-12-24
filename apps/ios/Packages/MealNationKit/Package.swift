@@ -10,7 +10,6 @@ let package = Package(
   // macOS is listed only so `swift test` runs on a Mac without a simulator.
   platforms: [.iOS(.v18), .macOS(.v15)],
   products: [
-    .library(name: "Domain", targets: ["Domain"]),
     .library(name: "Session", targets: ["Session"]),
     .library(name: "Settings", targets: ["Settings"]),
     .library(name: "SupabaseBackend", targets: ["SupabaseBackend"]),
@@ -23,11 +22,10 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-http-types.git", from: "1.8.0"),
   ],
   targets: [
-    .target(name: "Domain"),
     // Sign-in state and screens. Talks to auth only through the `SessionClient` protocol.
     .target(name: "Session"),
     // The Settings tab: the signed-in user's profile and households.
-    .target(name: "Settings", dependencies: ["Domain"]),
+    .target(name: "Settings"),
     // The client generated at build time from contracts/openapi.json (symlinked into the target).
     .target(
       name: "APIClient",
@@ -40,15 +38,14 @@ let package = Package(
     .target(
       name: "SupabaseBackend",
       dependencies: [
-        "Domain", "Session", "Settings", "APIClient", openAPIRuntime,
+        "Session", "Settings", "APIClient", openAPIRuntime,
         .product(name: "Supabase", package: "supabase-swift"),
       ]),
-    .testTarget(name: "DomainTests", dependencies: ["Domain"]),
     .testTarget(name: "SessionTests", dependencies: ["Session"]),
-    .testTarget(name: "SettingsTests", dependencies: ["Settings", "Domain"]),
+    .testTarget(name: "SettingsTests", dependencies: ["Settings"]),
     .testTarget(name: "APIClientTests", dependencies: ["APIClient", openAPIRuntime, httpTypes]),
     .testTarget(
       name: "SupabaseBackendTests",
-      dependencies: ["SupabaseBackend", "APIClient", "Domain", openAPIRuntime, httpTypes]),
+      dependencies: ["SupabaseBackend", "APIClient", openAPIRuntime, httpTypes]),
   ]
 )

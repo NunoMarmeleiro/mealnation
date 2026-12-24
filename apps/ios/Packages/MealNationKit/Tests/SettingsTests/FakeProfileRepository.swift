@@ -1,4 +1,3 @@
-import Domain
 import Settings
 
 /// Answers with `user`, or throws `failure` when `user` is nil.

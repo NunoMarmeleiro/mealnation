@@ -155,7 +155,7 @@ for (
 
 Deno.test("fails another module's type that the feature extends to be an error", async () => {
   const result = await check({
-    "Domain/Recipe.swift": "public struct Recipe {}\n",
+    "Common/Recipe.swift": "public struct Recipe {}\n",
     "Recipes/RecipeRepository.swift":
       "extension Recipe: Error {}\nprotocol RecipeRepository {\n  func save() throws(Recipe)\n}\n",
   });
@@ -182,7 +182,7 @@ Deno.test("checks a feature's protocols whatever they are called", async () => {
 Deno.test("ignores protocols of modules that are not features", async () => {
   const untyped = "protocol Source {\n  func read() throws\n}\n";
   const result = await check({
-    "Domain/Source.swift": untyped,
+    "Common/Source.swift": untyped,
     "APIClient/Source.swift": untyped,
     "SupabaseBackend/Session/Source.swift": untyped,
     "Recipes/RecipeRepository.swift":
@@ -192,7 +192,54 @@ Deno.test("ignores protocols of modules that are not features", async () => {
 });
 
 Deno.test("fails when it finds no feature protocol to check", async () => {
-  const result = await check({ "Domain/Recipe.swift": "struct Recipe {}\n" });
+  const result = await check({ "Common/Recipe.swift": "struct Recipe {}\n" });
   assertEquals(result.code !== 0, true);
   assertStringIncludes(result.output, "no protocol found");
+});
+
+/** Checks a Recipes module, next to a Foods one, with this file in it. */
+const checkFile = (path: string, code: string) =>
+  check({
+    "Foods/Domain/Food.swift": "public struct Food {}\n",
+    "Common/RequestFailure.swift": "public enum RequestFailure {}\n",
+    "SupabaseBackend/Connection.swift": "struct Connection {}\n",
+    "Recipes/Domain/RecipeRepository.swift":
+      "protocol RecipeRepository {\n  func count() -> Int\n}\n",
+    [path]: code,
+  });
+
+for (
+  const line of [
+    "import SwiftUI",
+    "import Observation",
+    "import SupabaseBackend",
+    "@preconcurrency import SwiftUI",
+    "public import SwiftUI",
+    "import struct SwiftUI.Color",
+  ]
+) {
+  Deno.test(`fails a Domain folder with "${line}"`, async () => {
+    const result = await checkFile(
+      "Recipes/Domain/Recipe.swift",
+      `import Foundation\n${line}\n`,
+    );
+    assertEquals(result.code, 1, result.output);
+    assertStringIncludes(result.output, "Recipes/Domain/Recipe.swift:2: ");
+  });
+}
+
+Deno.test("passes a Domain folder that imports Foundation, Common and another feature", async () => {
+  const result = await checkFile(
+    "Recipes/Domain/Recipe.swift",
+    "import Common\nimport Foods\nimport Foundation\n// import SwiftUI\n",
+  );
+  assertEquals(result.code, 0, result.output);
+});
+
+Deno.test("lets a UI folder import SwiftUI", async () => {
+  const result = await checkFile(
+    "Recipes/UI/RecipeView.swift",
+    "import SwiftUI\n",
+  );
+  assertEquals(result.code, 0, result.output);
 });

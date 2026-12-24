@@ -1,4 +1,3 @@
-import Domain
 import SwiftUI
 
 /// The Settings tab. `footer` holds what other features add, such as sign-out, since features

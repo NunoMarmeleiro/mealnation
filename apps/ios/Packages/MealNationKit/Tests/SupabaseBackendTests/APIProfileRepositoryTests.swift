@@ -1,5 +1,4 @@
 import APIClient
-import Domain
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime
