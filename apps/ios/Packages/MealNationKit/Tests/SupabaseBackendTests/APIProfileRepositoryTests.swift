@@ -1,4 +1,5 @@
 import APIClient
+import Common
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime
@@ -46,25 +47,29 @@ import Testing
   ])
   func failsOnAnyOtherError(status: HTTPResponse.Status, json: String) async {
     let repository = repository(status: status, json: json)
-    await #expect(throws: ProfileError.failed) { try await repository.signedInUser() }
+    await #expect(throws: ProfileError.request(.failed)) { try await repository.signedInUser() }
   }
 
   @Test(arguments: [HTTPResponse.Status.serviceUnavailable, .gatewayTimeout])
   func isServerUnreachableWhenTheGatewayGetsNoAnswer(status: HTTPResponse.Status) async {
     let repository = repository(
       status: status, json: #"{"message": "name resolution failed"}"#)
-    await #expect(throws: ProfileError.serverUnreachable) { try await repository.signedInUser() }
+    await #expect(throws: ProfileError.request(.serverUnreachable)) {
+      try await repository.signedInUser()
+    }
   }
 
   /// Nothing listens on port 9, so the real transport's connection is refused.
   @Test func isServerUnreachableWhenTheConnectionIsRefused() async {
     let repository = APIProfileRepository(
       api: Client(serverURL: URL(string: "http://127.0.0.1:9")!, token: { "token" }))
-    await #expect(throws: ProfileError.serverUnreachable) { try await repository.signedInUser() }
+    await #expect(throws: ProfileError.request(.serverUnreachable)) {
+      try await repository.signedInUser()
+    }
   }
 
   @Test(arguments: [
-    (URLError.Code.cannotConnectToHost, ProfileError.serverUnreachable),
+    (URLError.Code.cannotConnectToHost, RequestFailure.serverUnreachable),
     (.cannotFindHost, .serverUnreachable),
     (.dnsLookupFailed, .serverUnreachable),
     (.timedOut, .serverUnreachable),
@@ -74,12 +79,12 @@ import Testing
     (.internationalRoamingOff, .offline),
     (.secureConnectionFailed, .failed),
   ])
-  func tellsWhyNoAnswerCame(code: URLError.Code, expected: ProfileError) async {
+  func tellsWhyNoAnswerCame(code: URLError.Code, expected: RequestFailure) async {
     let repository = APIProfileRepository(
       api: Client(
         serverURL: URL(string: "http://127.0.0.1:54321/functions/v1")!, token: { "token" },
         transport: FailingTransport(code: code)))
-    await #expect(throws: expected) { try await repository.signedInUser() }
+    await #expect(throws: ProfileError.request(expected)) { try await repository.signedInUser() }
   }
 
   /// An expired session is refreshed before the request, so offline shows up there first.
@@ -89,13 +94,13 @@ import Testing
         serverURL: URL(string: "http://127.0.0.1:54321/functions/v1")!,
         token: { throw URLError(.notConnectedToInternet) },
         transport: CannedTransport(status: .ok, json: "{}")))
-    await #expect(throws: ProfileError.offline) { try await repository.signedInUser() }
+    await #expect(throws: ProfileError.request(.offline)) { try await repository.signedInUser() }
   }
 
   @Test func failsOnAnIDThatIsNotAUUID() async {
     let repository = repository(
       status: .ok, json: #"{"profile": {"id": "nope", "name": "Ada"}, "households": []}"#)
-    await #expect(throws: ProfileError.failed) { try await repository.signedInUser() }
+    await #expect(throws: ProfileError.request(.failed)) { try await repository.signedInUser() }
   }
 }
 

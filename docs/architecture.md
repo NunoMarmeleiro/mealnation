@@ -44,7 +44,7 @@ flowchart LR
 | Component | Tech | Responsibility |
 |---|---|---|
 | iOS app | Swift 6, SwiftUI, `@Observable`, iOS 18+ | Screens (weekly calendar first), camera and barcode capture, review screens for AI proposals, offline cache |
-| `MealNationKit` | Local Swift package | All app code except the app shell: `Session` (sign-in), `Settings`, `APIClient` and `SupabaseBackend` now; later one module per feature |
+| `MealNationKit` | Local Swift package | All app code except the app shell: `Session` (sign-in), `Settings`, `Common` (what no feature owns), `APIClient` and `SupabaseBackend` now; later one module per feature |
 | Postgres | Supabase | Source of truth; all business rules; RLS isolates households |
 | Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI and external data lookups, returned as proposals; contract owner |
 | Android app (M10) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
@@ -231,7 +231,8 @@ public protocol WeekPlanRepository: Sendable {
 }
 
 public enum WeekPlanError: Error, Equatable, Sendable {
-  case weekNotEmpty, offline, serverUnreachable, failed
+  case weekNotEmpty
+  case request(RequestFailure)  // from Common: offline, server unreachable or failed
 }
 
 // In WeekPlanViewModel, an @MainActor @Observable class:
@@ -244,12 +245,8 @@ public func copyLastWeek() async {
     case .weekNotEmpty:
       await load()
       errorMessage = "This week already has meals."
-    case .offline:
-      errorMessage = "Couldn't copy last week. Check your connection, then try again."
-    case .serverUnreachable:
-      errorMessage = "Couldn't reach the server. Try again in a few minutes."
-    case .failed:
-      errorMessage = "Couldn't copy last week. Try again in a few minutes."
+    case .request(let failure):
+      errorMessage = failure.message(couldNot: "copy last week")
     }
   }
 }
@@ -275,13 +272,15 @@ func copyWeek(householdID: UUID, from: Date, to: Date) async throws(WeekPlanErro
   } catch let error as PostgrestError where error.message == "week_not_empty" {
     throw .weekNotEmpty
   } catch {
-    switch RequestFailure(error) {
-    case .offline: throw .offline
-    case .serverUnreachable: throw .serverUnreachable
-    case .other: throw .failed
-    }
+    throw .request(RequestFailure(error))
   }
 }
+```
+
+`RequestFailure` reads the errors of every client, so a repository catches only the codes its feature names. A direct read, such as `plannedMeals`, also turns off supabase-swift's retries; otherwise it takes about 7 seconds to say the device is offline:
+
+```swift
+try await supabase.from("planned_meals").select().retry(enabled: false).execute().value
 ```
 
 `day(_:)` formats the date in the user's calendar. supabase-swift sends a plain `Date` as a UTC timestamp, so midnight in a Portuguese summer would reach a SQL `date` as the day before.

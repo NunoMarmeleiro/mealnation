@@ -38,7 +38,7 @@ import Testing
     #expect(session.state == .signedOut(sessionEnded: true))
   }
 
-  @Test(arguments: [nil, SessionError.offline])
+  @Test(arguments: [nil, SessionError.request(.offline)])
   func signingOutForgetsTheSessionEvenOffline(failure: SessionError?) async {
     let userID = UUID()
     let client = FakeSessionClient(storedUserID: userID)

@@ -5,12 +5,12 @@ actor FakeProfileRepository: ProfileRepository {
   var user: SignedInUser?
   var failure: ProfileError
 
-  init(user: SignedInUser?, failure: ProfileError = .failed) {
+  init(user: SignedInUser?, failure: ProfileError = .request(.failed)) {
     self.user = user
     self.failure = failure
   }
 
-  func setUser(_ user: SignedInUser?, failure: ProfileError = .failed) {
+  func setUser(_ user: SignedInUser?, failure: ProfileError = .request(.failed)) {
     self.user = user
     self.failure = failure
   }

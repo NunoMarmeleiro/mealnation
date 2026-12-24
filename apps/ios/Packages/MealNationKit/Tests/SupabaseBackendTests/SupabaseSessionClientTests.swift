@@ -28,15 +28,18 @@ import Testing
     let client = client(
       answering: .response(
         status: 429, json: #"{"code": "over_email_send_rate_limit", "message": "Too many"}"#))
-    await #expect(throws: SessionError.failed) {
+    await #expect(throws: SessionError.request(.failed)) {
       try await client.sendCode(to: "ana@example.com")
     }
   }
 
   @Test(arguments: [
-    (StubProtocol.Answer.failure(.notConnectedToInternet), SessionError.offline),
-    (.failure(.cannotConnectToHost), .serverUnreachable),
-    (.response(status: 503, json: #"{"message": "name resolution failed"}"#), .serverUnreachable),
+    (StubProtocol.Answer.failure(.notConnectedToInternet), SessionError.request(.offline)),
+    (.failure(.cannotConnectToHost), .request(.serverUnreachable)),
+    (
+      .response(status: 503, json: #"{"message": "name resolution failed"}"#),
+      .request(.serverUnreachable)
+    ),
   ])
   func tellsWhyNoAnswerCame(answer: StubProtocol.Answer, expected: SessionError) async {
     let client = client(answering: answer)

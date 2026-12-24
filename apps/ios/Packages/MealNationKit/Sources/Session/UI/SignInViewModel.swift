@@ -15,8 +15,6 @@ public final class SignInViewModel {
   public private(set) var isWorking = false
   public private(set) var errorMessage: String?
 
-  private static let serverUnreachable = "Couldn't reach the server. Try again in a few minutes."
-
   private let session: SessionStore
   /// The email the code went to, so editing the field afterwards cannot change it.
   private var codeSentTo: String?
@@ -55,12 +53,10 @@ public final class SignInViewModel {
       step = .code
     } catch {
       switch error {
-      case .offline:
-        errorMessage = "Couldn't send the code. Check your connection, then try again."
-      case .serverUnreachable:
-        errorMessage = Self.serverUnreachable
-      case .wrongCode, .failed:
+      case .wrongCode, .request(.failed):
         errorMessage = "Couldn't send the code. Check the email, then try again in a few minutes."
+      case .request(let failure):
+        errorMessage = failure.message(couldNot: "send the code")
       }
     }
   }
@@ -76,12 +72,8 @@ public final class SignInViewModel {
       switch error {
       case .wrongCode:
         errorMessage = "That code didn't work. Check it, or ask for a new one."
-      case .offline:
-        errorMessage = "Couldn't sign you in. Check your connection, then try again."
-      case .serverUnreachable:
-        errorMessage = Self.serverUnreachable
-      case .failed:
-        errorMessage = "Couldn't sign you in. Try again in a few minutes."
+      case .request(let failure):
+        errorMessage = failure.message(couldNot: "sign you in")
       }
     }
   }
