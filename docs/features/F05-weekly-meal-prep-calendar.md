@@ -7,6 +7,8 @@
 ## Problem
 This is the core of MealNation. Deciding every day what to cook and eat takes time and leads to takeaways and waste. The calendar treats meals like meetings: blocks of time you create, move and delete, so the week's eating and cooking are decided once and visible all week. It must be useful with nothing but typed names ([ADR-0021](../adr/0021-meals-first-cooking-covers-them.md)).
 
+M1 is a paper diary: write a meal down, move it, cross it out. If a paper diary couldn't do it, question whether it belongs in M1.
+
 ## User stories
 - As a user, the app opens on my calendar, and I add a meal by typing a name and choosing a day and time.
 - As a user, I see which meals still need cooking.
@@ -64,7 +66,7 @@ Reads are direct, under RLS. A meal and its dishes are written by RPC `save_meal
 `week-plan` (M11). Input: diet profile, targets, recipe candidates, stock summary when tracked; output: prep sessions and meals with reasons.
 
 ## Out of scope
-Prep sessions and batches (F06); recipes behind a dish (F04); coverage (F11). Later ideas, with no milestone: repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
+Prep sessions, batches and advance steps such as soaking (F06; in M1 the user makes the cooking longer); recipes behind a dish (F04); coverage (F11). Later ideas, with no milestone: repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
 
 ## Open questions
 - What does copying do when the target week already has meals: refuse, add or replace? (user, on #13)

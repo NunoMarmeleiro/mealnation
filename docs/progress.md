@@ -27,7 +27,7 @@ Each one is a [GitHub milestone](https://github.com/NunoMarmeleiro/mealnation/mi
   - [ ] Edit, move, delete and skip (#12)
   - [ ] Whole-week view and copy a week (#13)
   - [ ] Current week readable offline (#14)
-- [ ] **M2 Meal prep**: prep sessions that cover meals (F06). Grill it before writing issues.
+- [ ] **M2 Meal prep**: prep sessions that cover meals, and advance steps such as soaking (F06). Grill it before writing issues.
 - [ ] **M3 Ready portions**: extras and leftovers in the fridge or freezer, eat-by dates (F06)
 - [ ] **M4 Recipes**: foods catalogue, recipes by hand, a recipe behind a dish (F04; #6, #9)
 - [ ] **M5 Recipe import**: from a link or the share menu (F04)

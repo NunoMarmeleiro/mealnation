@@ -10,6 +10,7 @@ Users find recipes everywhere and lose them. In the calendar a dish is only a na
 ## User stories
 - As a user, I attach a recipe to a dish in my calendar, or turn a dish I typed into a recipe.
 - As a user, I create a recipe by hand: ingredients from the foods list, portions, steps, times, and how long it keeps in the fridge and freezer.
+- As a user, I save advance steps such as soaking in a recipe, and a dish that uses it gets them.
 - As a user, I share a recipe page from Safari or another app to MealNation and it is imported.
 - As a user, I paste a URL to import.
 - As a user, I edit an imported recipe (ingredients, portions, steps, times).

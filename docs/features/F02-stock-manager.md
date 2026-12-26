@@ -44,4 +44,5 @@ None (capture by camera is F03).
 Barcode and photo capture (F03), deductions from cooking (F07), editing batches (F06).
 
 ## Open questions
+- How is an ingredient kept after an advance step stored, such as soaked soy in the freezer? Its weight and nutrients per 100 g differ from the dry food.
 - Should identical foods with different expiry dates be separate stock items (batches)? Proposal: yes, one stock item per food + location + expiry date.

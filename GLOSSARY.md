@@ -186,6 +186,10 @@ _Avoid_: consumed, done, completed
 A block of time to cook one or more dishes for later. Each dish cooked produces a batch.
 _Avoid_: cooking session, batch-cooking session
 
+**Advance step**:
+Something to do to an ingredient before a dish can be cooked, mostly waiting, from minutes to days ahead: soaking, thawing, marinating. It belongs to a dish and is timed back from its cooking. Its result is an ingredient, never a ready portion.
+_Avoid_: prep step, pre-prep
+
 **Prep timeline**:
 The merged step-by-step order for a prep session: what to start first, what runs in parallel, what prep is shared.
 _Avoid_: merged timeline, cooking schedule
