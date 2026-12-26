@@ -1,7 +1,7 @@
 # F10: Households & sharing
 
 - Status: Draft
-- Milestone: M10
+- Milestone: M12
 - Depends on: F02, F08
 
 ## Problem

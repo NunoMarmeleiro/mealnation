@@ -2,10 +2,10 @@
 
 ## Docs: read before
 
-- **Starting a session** → [docs/progress.md](docs/progress.md), then the next open `ready-for-agent` issue whose blockers are closed, then its feature spec in [docs/features/](docs/features/README.md).
+- **Starting a session** → [docs/progress.md](docs/progress.md), then the next open `ready-for-agent` issue in the current GitHub milestone whose blockers are closed, then its feature spec in [docs/features/](docs/features/README.md).
 - **Naming** anything in the domain (entity, table, column, endpoint, Swift type) → [GLOSSARY.md](GLOSSARY.md); never a word from its _Avoid_ lists.
 - **Touching data, APIs or AI, or adding a feature** → [docs/architecture.md](docs/architecture.md); [How to add a feature](docs/architecture.md#how-to-add-a-feature) has a worked example.
-- **Changing an entity's states** (a planned meal eaten, a batch's portions, a proposal confirmed) → `docs/domain/<entity>-lifecycle.md`. The first change to an entity's states creates its file: states, allowed transitions, what each transition triggers.
+- **Changing an entity's states** (a meal skipped, a batch's portions, a proposal confirmed) → `docs/domain/<entity>-lifecycle.md`. The first change to an entity's states creates its file: states, allowed transitions, what each transition triggers.
 - **Changing architecture or a recorded decision** → [docs/adr/](docs/adr/README.md). A new costly-to-reverse choice gets an ADR from `docs/adr/0000-template.md` first.
 - **Reviewing a diff, or writing comments** → [CODING_STANDARDS.md](CODING_STANDARDS.md).
 - **Ending a session** → [docs/progress.md](docs/progress.md): a one-line done-log entry and the next step. Post each open question on the issue it blocks; one without an issue goes under "Known gaps and risks".

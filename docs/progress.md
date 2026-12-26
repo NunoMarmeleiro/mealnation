@@ -4,31 +4,44 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 ## Current focus
 
-**M1: Auth + recipes + weekly meal-prep calendar**: start with [F01](features/F01-onboarding-diet-profile.md) (auth, profile, household trigger, foods seed), then manual recipes ([F04](features/F04-recipes.md)) and the week calendar with planned meals ([F05](features/F05-weekly-meal-prep-calendar.md)). The meal-prep calendar is the core; stock comes in M4 ([ADR-0015](adr/0015-meal-prep-core-batches.md)).
+**M1: Calendar** ([F05](features/F05-weekly-meal-prep-calendar.md)): meals as blocks on a calendar, with nothing but a name needed. Cooking covers meals; recipes, stock and the diet profile come later ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
 
-Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding); each adds its own tables to the schema files with pgTAP tests. By hand: run `scripts/local_backend.sh` (function output is also in `.logs/api.log`), type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the M1 sign-in item; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
+Next concrete step: #52, the prototype that decides the calendar's layout; then #11.
+
+By hand, left from sign-in: run `scripts/local_backend.sh` (function output is also in `.logs/api.log`), type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the sign-in item below; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
 
 ## Milestones
 
+Each one is a [GitHub milestone](https://github.com/NunoMarmeleiro/mealnation/milestones). Only the current milestone has detailed issues; the next one is grilled first, then gets its own.
+
 - [x] **M0 Foundations**: docs, ADRs, walking skeleton, CI
-- [ ] **M1** Auth + recipes + weekly meal-prep calendar (F01, F04 manual, F05)
-  - [x] First migration + RLS + SQL tests (profiles, households, members; later tables arrive with their issues)
+- [ ] **M1 Calendar** (F05)
+  - [x] First migration + RLS + SQL tests (profiles, households, members)
   - [ ] `supabase-swift` client, email OTP sign-in (done in #4 except the hand check: typing a code into the simulator)
   - [x] `APIClient` target with `swift-openapi-generator` on `contracts/openapi.json`
   - [x] Auth middleware on the `api` function (Hono bridge from `@supabase/server`)
-  - [ ] Seed of common foods
-  - [ ] Manual recipe create/edit (`save_recipe` RPC)
-  - [ ] Week view: planned meals by day and slot, create/move/delete, mark eaten, copy week
-- [ ] **M2** Prep sessions and batches: cook events on the calendar, portions assigned to meals, fridge/freezer and eat-by (F06)
-- [ ] **M3** Recipe import via URL and share extension (F04)
-- [ ] **M4** Stock manager with movement ledger + barcode scan and Open Food Facts (F02, F03 part)
-- [ ] **M5** "What can I make?", week coverage + cook & deduct with adjustments (F11, F07)
-- [ ] **M6** Shopping list from the plan minus stock (F08)
-- [ ] **M7** AI photo and receipt stock capture (F03)
-- [ ] **M8** Nutrition targets + dashboard (F09)
-- [ ] **M9** AI plan generation, recipe generation, prep timeline (F04, F05, F06)
-- [ ] **M10** Households and sharing (F10)
-- [ ] **M11** Android client (Kotlin + Compose)
+  - [ ] Prototype that decides the calendar's layout (#52)
+  - [ ] Calendar with meals: add one by name, day and time (#11)
+  - [ ] Cooking for a meal, with a fixed point (#53)
+  - [ ] Several dishes, no cooking, people and meal type (#54)
+  - [ ] Edit, move, delete and skip (#12)
+  - [ ] Whole-week view and copy a week (#13)
+  - [ ] Current week readable offline (#14)
+- [ ] **M2 Meal prep**: prep sessions that cover meals, and advance steps such as soaking (F06). Grill it before writing issues.
+- [ ] **M3 Ready portions**: extras and leftovers in the fridge or freezer, eat-by dates (F06)
+- [ ] **M4 Recipes**: foods catalogue, recipes by hand, a recipe behind a dish (F04; #6, #9)
+- [ ] **M5 Recipe import**: from a link or the share menu (F04)
+- [ ] **M6 Stock**: movement ledger, barcode scan and Open Food Facts (F02, F03 part)
+- [ ] **M7 Plan with stock**: "What can I make?", coverage, cook & deduct (F11, F07)
+- [ ] **M8 Shopping list** from the plan minus stock (F08)
+- [ ] **M9 AI capture**: stock from photos and receipts (F03)
+- [ ] **M10 Diet and nutrition**: diet profile, targets, dashboard (F01, F09; #7, #8, #10)
+- [ ] **M11 AI planning**: week plans, recipes, prep timelines (F04, F05, F06)
+- [ ] **M12 Sharing**: several people in one household (F10)
+- [ ] **M13 Android** client (Kotlin + Compose)
+- [ ] **Before release**: what must ship before the App Store, whatever the milestone (#18)
+
+Later ideas, with no milestone: undoing the last change, repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
 
 ## Known gaps and risks
 
@@ -39,13 +52,14 @@ Next concrete step: #6 (common foods catalogue) and #7 (diet profile onboarding)
 - Gemini free-tier limits and model names change; check https://ai.google.dev/gemini-api/docs/models when an AI call fails with 404 or 429.
 - `check_household_has_owner` raises English text instead of a stable code; [ADR-0017](adr/0017-business-rules-in-postgres.md) wants codes.
 - "Membership", now on the glossary's _Avoid_ list, is still in [user-lifecycle.md](domain/user-lifecycle.md), SQL comments and test descriptions (`supabase/schemas/households/policies.sql`, `supabase/tests/`), and the policy name "members read their households' memberships", which needs a migration to rename. `scripts/check_glossary.ts` doesn't read any of these.
-- Some feature specs still use words the glossary avoids ("servings", "swap"); fix each when it is next touched.
+- #6 to #10 were written before ADR-0021 and lost their `ready-for-agent` label; review each against its spec before its milestone starts. #7 still puts onboarding right after sign-in.
 - Open questions with no issue yet: who saves foods and products looked up from USDA or Open Food Facts (F03, F04); who deletes capture photos after confirmation (F03); how recipe import converts units now that conversion is a Postgres rule (F04).
 
 ## Done log
 
 One line each: what changed and where its details are.
 
+- 2026-12-26: The calendar comes first: meals are blocks with a name and a time, and cooking covers them. New milestones M1 to M13 on GitHub, M1 issues rewritten ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
 - 2026-12-24: #49 `RequestFailure` moved to `Common`, reads the errors of all three clients (a 503 from PostgREST no longer looks like a general failure) and builds the shared sentences ([ADR-0018](adr/0018-ios-feature-modules.md)).
 - 2026-12-24: #48 each iOS feature owns its domain types in a `Domain/` folder beside `UI/`; the shared `Domain` module is gone ([ADR-0020](adr/0020-boundaries-own-their-domain.md)).
 - 2026-12-23: #45 `SessionStore` follows the session while the app runs: when the server ends it, sign-in replaces the tabs and says so, and `ProfileError.signedOut` is gone ([ADR-0018](adr/0018-ios-feature-modules.md)).

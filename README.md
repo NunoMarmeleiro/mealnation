@@ -1,9 +1,10 @@
 # MealNation
 
-Plan your week as meal prep: when you cook, what you cook, and which portions you eat when. Then keep the pantry, fridge and freezer in step with it, and track nutrition, in as little time as possible.
+Plan your meals like meetings: put them on a calendar, see which ones need cooking, and cook ahead for them. Later, keep the pantry, fridge and freezer in step with the plan, and track nutrition.
 
-- **Meal-prep calendar at the core**: a weekly calendar of prep sessions (cook) and meals (eat). Cook once, eat several times: each prep session makes batches of portions that fill the week's meals.
-- **Stock manager second**: pantry, fridge and freezer with expiry, low-stock and full history, so the plan knows which ingredients you have.
+- **Meal calendar at the core**: a meal is a block with a name and a time; no recipe needed. Cook it right before eating, or cover several meals with one prep session.
+- **Ready portions**: extras and leftovers wait in the fridge or freezer for a later meal.
+- **Stock manager**: pantry, fridge and freezer with expiry, low-stock and full history, so the plan knows which ingredients you have.
 - **Plan from what you have**: "What can I make?" and per-meal coverage once stock is tracked.
 - **Cook and deduct**: finishing a prep session updates stock, and you correct what you actually used.
 - **Shop only for what you choose**: suggestions from your plan minus your stock.

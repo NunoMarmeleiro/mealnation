@@ -4,11 +4,12 @@ How MealNation is built and why. Decisions are recorded in [adr/](adr/README.md)
 
 ## Product priorities
 
-1. **Meal-prep calendar** (the core): a week of prep sessions and planned meals, fed by recipes. Cook once, eat several times.
-2. **Stock** (second pillar): pantry, fridge and freezer as an ingredient ledger, so the plan knows what you have.
-3. **Everything else builds on both**: coverage, cook & deduct, shopping list, nutrition, AI capture and generation.
+1. **Meal calendar** (the core): meals as blocks of time, each made of dishes that are just names at first.
+2. **Cooking ahead**: prep sessions and ready portions that cover those meals.
+3. **Recipes, then stock**: what a dish is made of, and which ingredients are at home.
+4. **Everything else builds on these**: coverage, cook & deduct, shopping list, nutrition, AI capture and generation.
 
-Rule: planner features never require stock. A household that does not track stock still gets a working calendar, prep sessions and batches; stock enriches the plan (coverage, deductions, shopping net of stock) when it is there. A household tracks stock once it adds its first stock item (`households.tracks_stock`, set by `record_stock_movement`) ([ADR-0015](adr/0015-meal-prep-core-batches.md)).
+Rule: the calendar never requires recipes, a diet profile or stock. A household that does not track stock still gets a working calendar, prep sessions and batches; stock enriches the plan (coverage, deductions, shopping net of stock) when it is there. A household tracks stock once it adds its first stock item (`households.tracks_stock`, set by `record_stock_movement`) ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
 
 ## System overview
 
@@ -47,13 +48,13 @@ flowchart LR
 | `MealNationKit` | Local Swift package | All app code except the app shell: `Session` (sign-in), `Settings`, `Common` (what no feature owns), `APIClient` and `SupabaseBackend` now; later one module per feature |
 | Postgres | Supabase | Source of truth; all business rules; RLS isolates households |
 | Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI and external data lookups, returned as proposals; contract owner |
-| Android app (M10) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
+| Android app (M13) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
 
 ## Request paths
 
 Two paths, chosen by what the operation does ([ADR-0017](adr/0017-business-rules-in-postgres.md)):
 
-1. **Direct (supabase-swift → Postgres)**: everything that only touches our own data. Reads and simple single-table writes are protected by constraints and RLS: reading the week's planned meals, editing a diet profile. An action that involves a decision or several tables is a Postgres function called by RPC: `record_stock_movement`, `save_recipe`, cooking with deductions.
+1. **Direct (supabase-swift → Postgres)**: everything that only touches our own data. Reads and simple single-table writes are protected by constraints and RLS: reading the week's meals, editing a diet profile. An action that involves a decision or several tables is a Postgres function called by RPC: `save_meal`, `record_stock_movement`, `save_recipe`, cooking with deductions.
 2. **API (`/functions/v1/api/*`)**: anything that calls an LLM or an external service: importing a recipe, generating a plan or a prep timeline, scanning a photo. It makes no business decisions and returns proposals; saving a confirmed proposal takes path 1.
 
 One exception: `GET /api/me` (#5) is a plain read kept as the deliberate probe of the API path (token, auth middleware, caller-scoped client, generated client). Plain reads take path 1; don't copy it.
@@ -137,10 +138,11 @@ erDiagram
   foods ||--o{ recipe_ingredients : uses
   households ||--o{ prep_sessions : schedules
   prep_sessions ||--o{ batches : produces
-  recipes ||--o{ batches : "cooked as"
-  households ||--o{ planned_meals : plans
-  batches ||--o{ planned_meals : feeds
-  recipes ||--o{ planned_meals : "cooked fresh as"
+  recipes |o--o{ batches : "cooked as"
+  households ||--o{ meals : plans
+  meals ||--|{ meal_dishes : "made of"
+  batches |o--o{ meal_dishes : covers
+  recipes |o--o{ meal_dishes : "tells how to make"
   households ||--o{ stock_items : owns
   foods ||--o{ stock_items : "is of"
   stock_items ||--o{ stock_movements : "changed by"
@@ -160,9 +162,9 @@ Conventions:
 - Deletes are soft with a 30-day grace period, restorable only by the user who deleted ([ADR-0016](adr/0016-soft-delete-with-grace-period.md)); RLS and views hide deleted rows.
 - Quantities are `numeric` in canonical units (`measure_unit` enum: `g`, `ml`, `unit`). Nutrients are stored per 100 g (or 100 ml) in a `jsonb` keyed by nutrient code, plus real columns for kcal and macros for fast sums.
 - `stock_items.quantity` is maintained by a trigger on `stock_movements` insert ([ADR-0009](adr/0009-stock-ledger.md)). Clients insert movements through `record_stock_movement(...)`; they never update quantity directly.
-- A batch's portions left is derived (portions cooked − portions of its planned meals marked eaten), never stored by clients.
-- Enums shared with clients (`stock_location`, `measure_unit`, `diet_type`, and `meal_slot` from M1) must match the raw values of the Swift enum in the owning feature's `Domain/` folder (a `DatabaseEnumContractTests` suite per feature guards the Swift side).
-- Timestamps are `timestamptz`; dates the user thinks of as days (expiry, eat-by, plan date) are `date`.
+- A batch's portions left is derived (its portions − the portions booked by meals that are not skipped or deleted), never stored by clients.
+- Enums shared with clients (`stock_location`, `measure_unit`, `diet_type`, and `meal_type`, `dish_source` and `fixed_point` from M1) must match the raw values of the Swift enum in the owning feature's `Domain/` folder (a `DatabaseEnumContractTests` suite per feature guards the Swift side).
+- Timestamps are `timestamptz`; dates the user thinks of as days (expiry, eat-by, plan date) are `date`. Meals and prep sessions pair that `date` with a wall-clock `time`, so 14:00 stays 14:00 in any time zone.
 
 ## How to add a feature
 
@@ -178,7 +180,7 @@ A feature that needs AI or an external service also gets an `api` route, see [AI
 
 ### Worked example: copy last week's plan
 
-> **Planned, not built.** `planned_meals`, `copy_week`, `PlanFeature` and every type below do not exist yet; they arrive with #11 and #13. The code is a sketch of the pattern, not the final design.
+> **Planned, not built.** `meals`, `meal_dishes`, `copy_week`, `PlanFeature` and every type below do not exist yet; they arrive with #11 and #13. The code is a sketch of the pattern, not the final design.
 
 The user taps "Copy last week" in the week view:
 
@@ -190,7 +192,7 @@ The user taps "Copy last week" in the week view:
 | 4 | `SupabaseWeekPlanRepository` in `SupabaseBackend` | Sends `POST /rest/v1/rpc/copy_week` through supabase-swift, and translates errors. |
 | 5 | `copy_week` in Postgres | Copies the rows in one transaction, as the signed-in user. |
 
-**Database.** Adding, moving or deleting one planned meal is a direct write. Copying a week is a user action over many rows that must all succeed or fail together, so it is a function:
+**Database.** Copying a week is a user action over many rows in two tables that must all succeed or fail together, so it is a function (shortened here: the real one copies every column and leaves out deleted meals):
 
 ```sql
 create function public.copy_week(household_id uuid, from_week date, to_week date)
@@ -201,18 +203,26 @@ as $$
 begin
   -- A retry after a lost response finds the copied meals and stops here.
   if exists (
-    select 1 from public.planned_meals m
+    select 1 from public.meals m
     where m.household_id = copy_week.household_id
       and m.date >= to_week and m.date < to_week + 7
   ) then
-    raise exception 'week_not_empty' using detail = 'the target week already has planned meals';
+    raise exception 'week_not_empty' using detail = 'the target week already has meals';
   end if;
 
-  insert into public.planned_meals (household_id, date, slot, portions, recipe_id)
-  select m.household_id, m.date + (to_week - from_week), m.slot, m.portions, m.recipe_id
-  from public.planned_meals m
-  where m.household_id = copy_week.household_id
-    and m.date >= from_week and m.date < from_week + 7;
+  with originals as materialized (
+    select m.*, gen_random_uuid() as copy_id
+    from public.meals m
+    where m.household_id = copy_week.household_id
+      and m.date >= from_week and m.date < from_week + 7
+  ), copies as (
+    insert into public.meals (id, household_id, date, eats_at, eat_minutes)
+    select o.copy_id, o.household_id, o.date + (to_week - from_week), o.eats_at, o.eat_minutes
+    from originals o
+  )
+  insert into public.meal_dishes (household_id, meal_id, position, name, source)
+  select o.household_id, o.copy_id, d.position, d.name, d.source
+  from originals o join public.meal_dishes d on d.meal_id = o.id;
 end;
 $$;
 
@@ -220,13 +230,13 @@ revoke execute on function public.copy_week(uuid, date, date) from public, anon;
 grant execute on function public.copy_week(uuid, date, date) to authenticated;
 ```
 
-It runs with the caller's rights, so RLS keeps it inside the user's households. It needs no definer rights because it writes only what the user may write directly. The database creates these rows, so app-generated IDs cannot stop a retry from copying the week twice; the check for a filled week does. #13 decides the real rule, including whether a week that already has meals can be copied into.
+It runs with the caller's rights, so RLS keeps it inside the user's households. It needs no definer rights as long as the user may insert into both tables; #11 decides that when it adds `save_meal`. The database creates these rows, so app-generated IDs cannot stop a retry from copying the week twice; the check for a filled week does. The real function (#13) also lets the user add to or replace a filled week, so it needs another way to recognise a retry.
 
 **Feature module.** The protocol and the ViewModel know nothing about Supabase:
 
 ```swift
 public protocol WeekPlanRepository: Sendable {
-  func plannedMeals(householdID: UUID, week: Date) async throws(WeekPlanError) -> [PlannedMeal]
+  func meals(householdID: UUID, week: Date) async throws(WeekPlanError) -> [Meal]
   func copyWeek(householdID: UUID, from: Date, to: Date) async throws(WeekPlanError)
 }
 
@@ -256,7 +266,7 @@ The View shows that state and passes on taps. `.task` runs each time the screen 
 
 ```swift
 // In WeekPlanView:
-List(viewModel.plannedMeals) { meal in PlannedMealRow(meal: meal) }
+List(viewModel.meals) { meal in MealRow(meal: meal) }
   .task { await viewModel.load() }
   .toolbar { Button("Copy last week") { Task { await viewModel.copyLastWeek() } } }
 ```
@@ -277,17 +287,17 @@ func copyWeek(householdID: UUID, from: Date, to: Date) async throws(WeekPlanErro
 }
 ```
 
-`RequestFailure` reads the errors of every client, so a repository catches only the codes its feature names. A direct read, such as `plannedMeals`, also turns off supabase-swift's retries; otherwise it takes about 7 seconds to say the device is offline:
+`RequestFailure` reads the errors of every client, so a repository catches only the codes its feature names. A direct read, such as `meals`, also turns off supabase-swift's retries; otherwise it takes about 7 seconds to say the device is offline:
 
 ```swift
-try await supabase.from("planned_meals").select().retry(enabled: false).execute().value
+try await supabase.from("meals").select("*, meal_dishes(*)").retry(enabled: false).execute().value
 ```
 
 `day(_:)` formats the date in the user's calendar. supabase-swift sends a plain `Date` as a UTC timestamp, so midnight in a Portuguese summer would reach a SQL `date` as the day before.
 
-**App shell.** It creates `SupabaseWeekPlanRepository` with the shared connection and passes it to the ViewModel. It also passes in the recipe picker from the recipes feature, because `PlanFeature` may not import that module.
+**App shell.** It creates `SupabaseWeekPlanRepository` with the shared connection and passes it to the ViewModel. Once recipes exist (M4), it also passes in their picker, because `PlanFeature` may not import that module.
 
-**Tests.** pgTAP: the copy lands on the same weekdays and slots, a second copy adds nothing, and a user cannot copy another household's week. Swift Testing with a fake repository: after `copyLastWeek()` the ViewModel shows the new meals, or the right message.
+**Tests.** pgTAP: the copy lands on the same weekdays and times, a second copy adds nothing, and a user cannot copy another household's week. Swift Testing with a fake repository: after `copyLastWeek()` the ViewModel shows the new meals, or the right message.
 
 ## AI pipeline
 
@@ -304,7 +314,7 @@ Model choice per task is configuration (`AI_MODEL_<TASK>`, default `AI_MODEL_DEF
 ## Nutrition
 
 - Sources: USDA FoodData Central for generic foods (good micronutrient coverage), Open Food Facts for packaged products ([ADR-0010](adr/0010-nutrition-data-sources.md)).
-- Recipe nutrition = Σ(ingredient grams × nutrients per 100 g ÷ 100) ÷ servings, computed in SQL so every client gets the same answer.
+- Recipe nutrition = Σ(ingredient grams × nutrients per 100 g ÷ 100) ÷ portions, computed in SQL so every client gets the same answer.
 - Vegan/vegetarian checks compare intake over a rolling 7 days against the targets for the watched micronutrients and flag gaps with food suggestions.
 
 ## Offline

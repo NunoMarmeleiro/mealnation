@@ -1,11 +1,11 @@
 # F01: Onboarding & diet profile
 
 - Status: Draft
-- Milestone: M1
+- Milestone: M1 (sign-in and household, built), M10 (diet profile and targets)
 - Depends on: none
 
 ## Problem
-The week plan, prep sessions, recipe filtering and nutrition targets all depend on who is eating and what they avoid. Onboarding must collect this in under two minutes.
+Recipe filtering, nutrition targets and AI plans depend on who is eating and what they avoid. The calendar doesn't, so a new user lands on it straight after sign-in, and the diet profile is asked for once something uses it (M10), in under two minutes.
 
 ## User stories
 - As a new user, I sign in with my email and a 6-digit code, without a password.
@@ -22,7 +22,7 @@ The week plan, prep sessions, recipe filtering and nutrition targets all depend 
 - [ ] RLS: a user can read and write only their own profile, diet profile and targets.
 
 ## Data
-`profiles`, `diet_profiles`, `nutrition_targets`, `households`, `household_members`; enum `diet_type`. M1 also seeds `foods` (a small common-foods set) for recipes.
+`profiles`, `diet_profiles`, `nutrition_targets`, `households`, `household_members`; enum `diet_type`. `foods` is seeded with recipes (F04).
 
 ## API
 Direct table access (ADR-0017). Target presets calculated in SQL function `suggest_nutrition_targets(...)`.
@@ -34,4 +34,5 @@ None.
 Sign in with Apple (ADR-0014), multiple members (F10).
 
 ## Open questions
+- When is the diet profile asked for, now that it no longer follows sign-in? (user, before M10)
 - Which BMR formula for presets? (proposal: Mifflin-St Jeor)

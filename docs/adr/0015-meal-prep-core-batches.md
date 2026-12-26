@@ -1,6 +1,6 @@
 # ADR-0015: Make the meal-prep calendar the core, and model prepared portions as batches
 
-- Status: Accepted
+- Status: Superseded by [ADR-0021](0021-meals-first-cooking-covers-them.md)
 - Date: 2026-12-13
 
 ## Context
