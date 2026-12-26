@@ -6,7 +6,7 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 **M1: Calendar** ([F05](features/F05-weekly-meal-prep-calendar.md)): meals as blocks on a calendar, with nothing but a name needed. Cooking covers meals; recipes, stock and the diet profile come later ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
 
-Next concrete step: #52, the prototype that decides the calendar's layout; then #11.
+Next concrete step: #11, the calendar with meals, in the layout chosen in [F05](features/F05-weekly-meal-prep-calendar.md#layout).
 
 By hand, left from sign-in: run `scripts/local_backend.sh` (function output is also in `.logs/api.log`), type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the sign-in item below; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
 
@@ -20,12 +20,13 @@ Each one is a [GitHub milestone](https://github.com/NunoMarmeleiro/mealnation/mi
   - [ ] `supabase-swift` client, email OTP sign-in (done in #4 except the hand check: typing a code into the simulator)
   - [x] `APIClient` target with `swift-openapi-generator` on `contracts/openapi.json`
   - [x] Auth middleware on the `api` function (Hono bridge from `@supabase/server`)
-  - [ ] Prototype that decides the calendar's layout (#52)
+  - [x] Prototype that decides the calendar's layout (#52)
   - [ ] Calendar with meals: add one by name, day and time (#11)
   - [ ] Cooking for a meal, with a fixed point (#53)
   - [ ] Several dishes, no cooking, people and meal type (#54)
   - [ ] Edit, move, delete and skip (#12)
   - [ ] Whole-week view and copy a week (#13)
+  - [ ] Day view, view button, pinch and sideways (#56)
   - [ ] Current week readable offline (#14)
 - [ ] **M2 Meal prep**: prep sessions that cover meals, and advance steps such as soaking (F06). Grill it before writing issues.
 - [ ] **M3 Ready portions**: extras and leftovers in the fridge or freezer, eat-by dates (F06)
@@ -41,7 +42,7 @@ Each one is a [GitHub milestone](https://github.com/NunoMarmeleiro/mealnation/mi
 - [ ] **M13 Android** client (Kotlin + Compose)
 - [ ] **Before release**: what must ship before the App Store, whatever the milestone (#18)
 
-Later ideas, with no milestone: undoing the last change, repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
+Later ideas, with no milestone: month and year views, undoing the last change, repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
 
 ## Known gaps and risks
 
@@ -59,6 +60,7 @@ Later ideas, with no milestone: undoing the last change, repeating meals, sync w
 
 One line each: what changed and where its details are.
 
+- 2026-12-26: #52 the calendar's layout is chosen: an hour grid with day, 3 days and week ([F05](features/F05-weekly-meal-prep-calendar.md#layout)). The prototype is not kept in the repo.
 - 2026-12-26: The calendar comes first: meals are blocks with a name and a time, and cooking covers them. New milestones M1 to M13 on GitHub, M1 issues rewritten ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
 - 2026-12-24: #49 `RequestFailure` moved to `Common`, reads the errors of all three clients (a 503 from PostgREST no longer looks like a general failure) and builds the shared sentences ([ADR-0018](adr/0018-ios-feature-modules.md)).
 - 2026-12-24: #48 each iOS feature owns its domain types in a `Domain/` folder beside `UI/`; the shared `Domain` module is gone ([ADR-0020](adr/0020-boundaries-own-their-domain.md)).

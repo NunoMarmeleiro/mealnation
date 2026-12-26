@@ -30,10 +30,25 @@ M1 is a paper diary: write a meal down, move it, cross it out. If a paper diary 
 | Fried tofu and peas, with rice someone else made | One meal, two dishes: one cooked for the meal, one with no cooking |
 | Takeaway | One meal with one dish that needs no cooking |
 
+## Layout
+Chosen on 2026-12-26 from three prototypes (#52): an hour grid in the style of Apple's Calendar.
+
+- **Grid**: days are columns and every hour has the same height, so heights show real time. Overlapping blocks share the column side by side. The hour labels and the day titles stay in place while scrolling, and a red line marks now.
+- **Views**: day, 3 days (the default, starting today) and week (from its first day). Day and 3 days are swiped one day at a time, the week one week at a time.
+- **Changing view**: a button at the top right names the current view and lists the others. Pinching does the same, one view at a time, and zooms in on the day under the fingers. Both exist because nothing on screen shows that pinching works. The time of day on screen stays the same.
+- **Sideways**: turning the phone from day or 3 days shows the week with wider columns; turning it back returns to the view before.
+- **Blocks**: cooking is orange and eating is green, in one block; a gap between them is pale green. A dish that needs cooking gives the block a dashed orange border and a pan. A skipped meal is grey and struck through, a past one is faded.
+- **Taps**: a block opens its details; an empty slot adds a meal at that time.
+- **M2**: a prep session is a purple block that lists the meals it covers; an advance step is a small blue marker at its time.
+
+Rejected: folding empty hours (the whole day fits on one screen, but an hour changes place from page to page), and a small map of the week above a single day (only one day is readable). Month and year views were tried and wait until after M1: they are for looking further ahead, not for planning the week.
+
 ## Acceptance criteria
 M1:
 
-- [ ] A prototype decides the layout, starting from the style of Apple's Calendar: several days on an hour grid and a whole-week view (#52).
+- [x] A prototype decides the layout, starting from the style of Apple's Calendar (#52, see Layout).
+- [ ] The calendar opens on three days starting today, on an hour grid (#11).
+- [ ] Day, 3 days and week can be chosen with a button or by pinching, and turning the phone sideways shows the week (#56).
 - [ ] A meal can be created from a name, a day and a time; eating lasts 30 minutes by default (#11).
 - [ ] A meal always has at least one named dish, saved with it in one transaction (SQL test, #11).
 - [ ] Meals may overlap and may be added in the past (#11).
@@ -67,7 +82,7 @@ Reads are direct, under RLS. A meal and its dishes are written by RPC `save_meal
 `week-plan` (M11). Input: diet profile, targets, recipe candidates, stock summary when tracked; output: prep sessions and meals with reasons.
 
 ## Out of scope
-Prep sessions, batches and advance steps such as soaking (F06; in M1 the user makes the cooking longer); recipes behind a dish (F04); coverage (F11). Later ideas, with no milestone: undoing the last change (such as a copied week), repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
+Prep sessions, batches and advance steps such as soaking (F06; in M1 the user makes the cooking longer); recipes behind a dish (F04); coverage (F11). Later ideas, with no milestone: month and year views, undoing the last change (such as a copied week), repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
 
 ## Open questions
 - Week starts on Monday, or by locale? Proposal: locale, Monday by default.
