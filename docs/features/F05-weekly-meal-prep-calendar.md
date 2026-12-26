@@ -46,7 +46,7 @@ M1:
 - [ ] Meals can be edited, moved with their cooking, soft-deleted and skipped (#12).
 - [ ] A meal counts as eaten once its time has passed, unless skipped; the user confirms nothing (#12).
 - [ ] Copying a week duplicates its meals and dishes into the target week, not marked skipped (SQL test, #13).
-- [ ] When the target week already has meals, the user chooses: add the copies beside them, replace them, or cancel. Replaced meals are soft-deleted, and a retry never copies twice (SQL test, #13).
+- [ ] Copying a week always asks for confirmation. When the target week already has meals, the user chooses: add the copies beside them, replace them, or cancel. Replaced meals are soft-deleted, and a retry never copies twice (SQL test, #13).
 - [ ] The current week is cached for offline reading (ADR-0013, #14).
 
 M11:
