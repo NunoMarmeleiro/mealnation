@@ -1,6 +1,6 @@
 # MealNation
 
-A weekly meal-prep planner: a household plans when it cooks and when it eats, cooks once to eat several times, and optionally tracks the ingredients it has at home.
+A meal calendar: a household plans when it eats, covers those meals by cooking for them or ahead of them, and optionally tracks the ingredients it has at home.
 
 ## Language
 
@@ -105,19 +105,19 @@ One of the three units all quantities are kept in: grams, millilitres or whole u
 _Avoid_: base unit, standard unit
 
 **Recipe**:
-How to cook a dish: ingredients, steps, times, the number of portions it yields, and how long it keeps in the fridge and freezer. Written by an author, seen by the members of the author's households, and kept when the author is deleted.
-_Avoid_: dish, meal
+How to make a dish: ingredients, steps, times, the number of portions it yields, and how long it keeps in the fridge and freezer. Written by an author, seen by the members of the author's households, and kept when the author is deleted.
+_Avoid_: dish (that is what it makes), meal (that is what is eaten)
 
 **Author**:
 The user who wrote or imported a recipe. Once that user is deleted, the recipe shows its author as a deleted user.
 _Avoid_: owner (that is for households), creator, chef
 
 **Ingredient**:
-One line of a recipe: a food with a quantity.
+One line of a recipe: a food with a quantity. The same food can be an ingredient of one dish and a dish by itself in another meal, such as rice.
 _Avoid_: component, item
 
 **Portion**:
-One person's share of cooked food. Recipes yield portions, batches hold them, planned meals eat them.
+What one person eats of one dish. Recipes yield portions, batches hold them, meals book them.
 _Avoid_: serving, helping
 
 **Shelf life**:
@@ -128,50 +128,90 @@ _Avoid_: keeps for, storage time
 Turning a recipe page from the web into a recipe, delivered as a proposal.
 _Avoid_: scrape, clip
 
-### Week plan
+### Meals and cooking
 
 **Week plan**:
-One household's plan for a week, Monday to Sunday, made of prep sessions and planned meals. The app opens on it.
+One household's plan for a week, Monday to Sunday, made of meals and prep sessions. The app opens on it.
 _Avoid_: meal plan, calendar (that is the screen), schedule
 
+**Meal**:
+A block of time to eat one or more dishes, on a day at a time, for a number of people. It includes any cooking done for it.
+_Avoid_: planned meal, eat event, plan entry
+
+**Dish**:
+One part of a meal, made or obtained in one go, so it has one source. It starts as just a name. Foods cooked together are ingredients of one dish; dishes eaten together are one meal; a dish never contains another dish.
+_Avoid_: side dish, course
+
+**Source**:
+Where a dish comes from: cooked for the meal, a prep session, a ready portion, or no cooking.
+_Avoid_: origin (of a dish)
+
+**Cooking**:
+Making a dish for one meal, on the same day and before eating it, with or without a gap. It is part of the meal. Food meant for another day or for several meals is a prep session instead.
+_Avoid_: fresh-cooked meal, one-off meal
+
+**No cooking**:
+The source of a dish the household doesn't cook, such as takeaway, food someone else made or a can of chickpeas, with an optional note.
+_Avoid_: outside food, external food
+
+**Needs cooking**:
+The state of a dish that has no source yet.
+_Avoid_: uncovered, unassigned
+
+**Needs fixing**:
+The state of a dish whose prep session ends after the meal starts.
+_Avoid_: conflict (when meaning this state)
+
+**Fixed point**:
+Which time of a meal stays in place when its durations change: the start, the eating time or the finish.
+_Avoid_: anchor (of a meal), pivot
+
+**People**:
+How many people eat a meal, 1 by default. Each takes one portion of every dish.
+_Avoid_: guests, diners, headcount
+
+**Meal type**:
+An optional label on a meal: breakfast, lunch, dinner or snack. It never restricts the meal's time.
+_Avoid_: meal slot, mealtime
+
+**Skipped**:
+The state of a meal the user says didn't happen. The portions it booked become free again.
+_Avoid_: missed (of a meal)
+
+**Eaten**:
+The state of a meal once its time has passed, unless it was skipped. Nobody has to confirm it.
+_Avoid_: consumed, done, completed
+
 **Prep session**:
-A planned time slot to cook one or more recipes in one go, with a start time and target duration; each recipe cooked produces a batch.
-_Avoid_: cook event, cooking session, batch-cooking session
+A block of time to cook one or more dishes for later. Each dish cooked produces a batch.
+_Avoid_: cooking session, batch-cooking session
 
 **Prep timeline**:
 The merged step-by-step order for a prep session: what to start first, what runs in parallel, what prep is shared.
 _Avoid_: merged timeline, cooking schedule
 
 **Batch**:
-The portions of one recipe cooked at one time (in a prep session or left over from a fresh-cooked meal), kept in the fridge or freezer with an eat-by date. A batch is never a stock item.
+All the portions of one dish made or obtained at one time and kept to eat later, in the fridge or freezer with an eat-by date. Usually from a prep session, sometimes leftovers. A batch is never a stock item.
 _Avoid_: prepared meal, leftovers, meal-prep container, lot
 
+**Book**:
+To set aside portions of a batch for a meal.
+_Avoid_: reserve (portions), assign (portions), allocate
+
+**Ready portion**:
+A portion of a batch that no meal has booked.
+_Avoid_: ready meal, spare portion
+
 **Portions left**:
-How many portions of a batch have not yet been eaten: portions cooked minus portions of planned meals marked eaten.
+How many ready portions a batch has.
 _Avoid_: remaining stock, servings left
 
 **Eat-by date**:
-The last day a batch should be eaten, from its location and the recipe's shelf life.
+The last day a batch should be eaten, from its location and the shelf life of its recipe, or a default without one.
 _Avoid_: expiry (that is for stock items), use-by
 
-**Planned meal**:
-A planned eating occasion on a day and meal slot, for some portions, either taken from a batch or cooked fresh from a recipe.
-_Avoid_: meal, eat event, plan entry
-
-**Meal slot**:
-The part of the day a planned meal belongs to: breakfast, lunch, dinner or snack.
-_Avoid_: mealtime, course
-
-**Fresh-cooked meal**:
-A planned meal cooked from its recipe in its own slot instead of eaten from a batch.
-_Avoid_: one-off meal, à la minute
-
-**Eaten**:
-The state of a planned meal once the user confirms they ate it; its portions leave the batch and its nutrients reach the intake log.
-_Avoid_: consumed, done, completed
-
 **Cook event**:
-The record that a prep session or fresh-cooked meal was actually cooked, holding the ingredients really used. When stock is tracked, it is what deducts stock.
+The record of what was really cooked in a prep session or for a meal, holding the ingredients really used. When stock is tracked, it is what deducts stock.
 _Avoid_: cook log, cooking record
 
 ### Stock
@@ -235,7 +275,7 @@ _Avoid_: swap, replacement
 ### Planning with stock
 
 **Coverage**:
-How much of what a recipe, prep session or fresh-cooked meal needs is already in stock, after earlier events in the week have taken their share.
+How much of what a recipe, a prep session or the cooking for a meal needs is already in stock, after earlier events in the week have taken their share.
 _Avoid_: availability, match
 
 **Coverage class**:
