@@ -46,6 +46,7 @@ M1:
 - [ ] Meals can be edited, moved with their cooking, soft-deleted and skipped (#12).
 - [ ] A meal counts as eaten once its time has passed, unless skipped; the user confirms nothing (#12).
 - [ ] Copying a week duplicates its meals and dishes into the target week, not marked skipped (SQL test, #13).
+- [ ] When the target week already has meals, the user chooses: add the copies beside them, replace them, or cancel. Replaced meals are soft-deleted, and a retry never copies twice (SQL test, #13).
 - [ ] The current week is cached for offline reading (ADR-0013, #14).
 
 M11:
@@ -66,8 +67,7 @@ Reads are direct, under RLS. A meal and its dishes are written by RPC `save_meal
 `week-plan` (M11). Input: diet profile, targets, recipe candidates, stock summary when tracked; output: prep sessions and meals with reasons.
 
 ## Out of scope
-Prep sessions, batches and advance steps such as soaking (F06; in M1 the user makes the cooking longer); recipes behind a dish (F04); coverage (F11). Later ideas, with no milestone: repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
+Prep sessions, batches and advance steps such as soaking (F06; in M1 the user makes the cooking longer); recipes behind a dish (F04); coverage (F11). Later ideas, with no milestone: undoing the last change (such as a copied week), repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
 
 ## Open questions
-- What does copying do when the target week already has meals: refuse, add or replace? (user, on #13)
 - Week starts on Monday, or by locale? Proposal: locale, Monday by default.

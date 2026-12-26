@@ -230,7 +230,7 @@ revoke execute on function public.copy_week(uuid, date, date) from public, anon;
 grant execute on function public.copy_week(uuid, date, date) to authenticated;
 ```
 
-It runs with the caller's rights, so RLS keeps it inside the user's households. It needs no definer rights as long as the user may insert into both tables; #11 decides that when it adds `save_meal`. The database creates these rows, so app-generated IDs cannot stop a retry from copying the week twice; the check for a filled week does. #13 decides the real rule, including whether a week that already has meals can be copied into.
+It runs with the caller's rights, so RLS keeps it inside the user's households. It needs no definer rights as long as the user may insert into both tables; #11 decides that when it adds `save_meal`. The database creates these rows, so app-generated IDs cannot stop a retry from copying the week twice; the check for a filled week does. The real function (#13) also lets the user add to or replace a filled week, so it needs another way to recognise a retry.
 
 **Feature module.** The protocol and the ViewModel know nothing about Supabase:
 

@@ -41,7 +41,7 @@ Each one is a [GitHub milestone](https://github.com/NunoMarmeleiro/mealnation/mi
 - [ ] **M13 Android** client (Kotlin + Compose)
 - [ ] **Before release**: what must ship before the App Store, whatever the milestone (#18)
 
-Later ideas, with no milestone: repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
+Later ideas, with no milestone: undoing the last change, repeating meals, sync with Apple or Google Calendar, a "planned vs happened" report, the user's own tags.
 
 ## Known gaps and risks
 
