@@ -65,6 +65,24 @@ import Testing
     #expect(!viewModel.isLoading)
   }
 
+  /// The first load needs the household, so this is what "Try again" does after an offline launch.
+  @Test func loadsAfterTheHouseholdCouldNotBeFound() async {
+    let repository = FakeWeekPlanRepository([meal("Soup", at: "14:00")])
+    var household: Result<UUID, WeekPlanError> = .failure(.request(.offline))
+    let viewModel = CalendarViewModel(
+      repository: repository,
+      householdID: { () async throws(WeekPlanError) in try household.get() },
+      clock: { [wall] in wall.time })
+    await viewModel.load()
+    #expect(
+      viewModel.errorMessage == "Couldn't load your meals. Check your connection, then try again.")
+
+    household = .success(repository.household)
+    await viewModel.load()
+    #expect(viewModel.errorMessage == nil)
+    #expect(viewModel.names(on: monday) == ["Soup"])
+  }
+
   @Test func keepsTheMealsWhenAReloadFails() async {
     let repository = FakeWeekPlanRepository([meal("Soup", at: "14:00")])
     let viewModel = calendar(repository)
@@ -110,21 +128,15 @@ import Testing
     let repository = FakeWeekPlanRepository([meal("Soup", at: "14:00")])
     await repository.holdAnswers()
     let viewModel = calendar(repository)
-    // The household is known before the first read fails.
-    let first = Task { await viewModel.load() }
-    await repository.waitForReads(1)
-    await repository.release(0)
-    await first.value
-
     await repository.fail(with: .request(.failed))
     let failing = Task { await viewModel.load() }
-    await repository.waitForReads(2)
+    await repository.waitForReads(1)
     await repository.fail(with: nil)
     let working = Task { await viewModel.load() }
-    await repository.waitForReads(3)
-    await repository.release(2)
-    await working.value
+    await repository.waitForReads(2)
     await repository.release(1)
+    await working.value
+    await repository.release(0)
     await failing.value
     #expect(viewModel.errorMessage == nil)
   }
@@ -231,7 +243,8 @@ import Testing
   }
 
   private func calendar(_ repository: FakeWeekPlanRepository) -> CalendarViewModel {
-    CalendarViewModel(repository: repository, clock: { [wall] in wall.time })
+    CalendarViewModel(
+      repository: repository, householdID: repository.householdID, clock: { [wall] in wall.time })
   }
 }
 

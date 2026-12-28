@@ -1,5 +1,3 @@
-import CoreGraphics
-
 /// The days the calendar can show, as columns numbered from 0.
 public struct CalendarDays: Equatable, Sendable {
   /// How many columns are on screen.
@@ -18,18 +16,13 @@ public struct CalendarDays: Equatable, Sendable {
 
   public func day(at index: Int) -> Day { all.lowerBound.adding(days: index) }
 
-  /// `day`, or the nearest one that can be the first on screen with every column filled.
-  public func leading(_ day: Day) -> Day {
-    min(max(day, all.lowerBound), all.upperBound.adding(days: 1 - Self.visible))
+  /// `column`, or the nearest one that can be the first on screen with every column filled.
+  public func firstColumn(nearest column: Int) -> Int {
+    min(max(column, 0), count - Self.visible)
   }
 
-  /// The column that a swipe ends on: the next or previous one, however hard the flick.
-  public func index(
-    swipingFrom start: CGFloat, to end: CGFloat, columnWidth: CGFloat
-  ) -> Int {
-    let first = Int((start / columnWidth).rounded())
-    let columns = (end - start) / columnWidth
-    let step = abs(columns) < 0.2 ? 0 : columns > 0 ? 1 : -1
-    return min(max(first + step, 0), count - Self.visible)
+  /// `day`, or the nearest one that can be the first on screen with every column filled.
+  public func leading(_ day: Day) -> Day {
+    self.day(at: firstColumn(nearest: index(of: day)))
   }
 }

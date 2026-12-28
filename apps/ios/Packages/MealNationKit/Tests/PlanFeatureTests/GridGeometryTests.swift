@@ -43,7 +43,23 @@ import Testing
     #expect(days.leading(try #require(Day("2026-12-28"))).text == "2026-12-28")
   }
 
-  /// Columns are 100 points wide, and the swipe starts with day 10 in front, at 1000.
+  var columns: ColumnScale { ColumnScale(days: days, columnWidth: 100) }
+
+  @Test func everyDayHasTheSameWidth() {
+    #expect(columns.width == 109_600)
+    #expect(columns.x(ofColumn: 0) == 0)
+    #expect(columns.x(ofColumn: 365) == 36_500)
+  }
+
+  /// Scrolling bounces past both ends, where there is no day.
+  @Test(arguments: [
+    (1000.0, 10), (1049.0, 10), (1051.0, 11), (-80.0, 0), (109_300.0, 1093), (109_580.0, 1093),
+  ])
+  func theFirstColumnOnScreenIsTheNearest(x: Double, column: Int) {
+    #expect(columns.firstColumn(atX: x) == column)
+  }
+
+  /// The swipe starts with day 10 in front, at 1000.
   @Test(arguments: [
     (1060.0, 11), (940.0, 9),
     // A hard flick would glide over several days.
@@ -51,12 +67,12 @@ import Testing
     // Too short to be a swipe.
     (1010.0, 10), (990.0, 10),
   ])
-  func aSwipeMovesOneDay(to x: Double, index: Int) {
-    #expect(days.index(swipingFrom: 1000, to: x, columnWidth: 100) == index)
+  func aSwipeMovesOneDay(to x: Double, column: Int) {
+    #expect(columns.firstColumn(swipingFrom: 1000, to: x) == column)
   }
 
   @Test func aSwipeStopsAtTheEnds() {
-    #expect(days.index(swipingFrom: 0, to: -300, columnWidth: 100) == 0)
-    #expect(days.index(swipingFrom: 109_300, to: 109_900, columnWidth: 100) == 1093)
+    #expect(columns.firstColumn(swipingFrom: 0, to: -300) == 0)
+    #expect(columns.firstColumn(swipingFrom: 109_300, to: 109_900) == 1093)
   }
 }

@@ -12,9 +12,12 @@ struct HourGrid: View {
     GeometryReader { geometry in
       let width = (geometry.size.width - Self.labelWidth) / CGFloat(CalendarDays.visible)
       if width > 0 {
-        ScrollingGrid(viewModel: viewModel, columnWidth: width, addMeal: addMeal)
-          // Scroll offsets count in columns, so another width starts afresh.
-          .id(width)
+        ScrollingGrid(
+          viewModel: viewModel, columns: ColumnScale(days: viewModel.days, columnWidth: width),
+          addMeal: addMeal
+        )
+        // Scroll offsets count in columns, so another width starts afresh.
+        .id(width)
       }
     }
   }
@@ -22,7 +25,7 @@ struct HourGrid: View {
 
 private struct ScrollingGrid: View {
   let viewModel: CalendarViewModel
-  let columnWidth: CGFloat
+  let columns: ColumnScale
   let addMeal: (WallClockTime) -> Void
 
   @State private var horizontal: ScrollPosition
@@ -35,20 +38,20 @@ private struct ScrollingGrid: View {
   private let hours = HourScale(hourHeight: 64)
 
   init(
-    viewModel: CalendarViewModel, columnWidth: CGFloat, addMeal: @escaping (WallClockTime) -> Void
+    viewModel: CalendarViewModel, columns: ColumnScale, addMeal: @escaping (WallClockTime) -> Void
   ) {
     self.viewModel = viewModel
-    self.columnWidth = columnWidth
+    self.columns = columns
     self.addMeal = addMeal
-    let column = viewModel.days.index(of: viewModel.leadingDay)
-    let x = CGFloat(column) * columnWidth
+    let column = columns.days.index(of: viewModel.leadingDay)
+    let x = columns.x(ofColumn: column)
     _firstColumn = State(initialValue: column)
     _offset = State(initialValue: GridOffset(x: x))
     _horizontal = State(initialValue: ScrollPosition(x: x))
     _vertical = State(initialValue: ScrollPosition(y: hours.top(showing: viewModel.now.time)))
   }
 
-  private var days: CalendarDays { viewModel.days }
+  private var days: CalendarDays { columns.days }
 
   /// The columns on screen and one more on each side, so that none is missing during a swipe.
   private var drawnColumns: Range<Int> {
@@ -64,9 +67,7 @@ private struct ScrollingGrid: View {
           }
         }
         .frame(width: HourGrid.labelWidth)
-        DayTitles(
-          days: days, today: viewModel.now.day, columns: drawnColumns, columnWidth: columnWidth,
-          offset: offset)
+        DayTitles(columns: columns, drawn: drawnColumns, today: viewModel.now.day, offset: offset)
       }
       .fixedSize(horizontal: false, vertical: true)
       Divider()
@@ -90,20 +91,19 @@ private struct ScrollingGrid: View {
   private var dayColumns: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       ZStack(alignment: .topLeading) {
-        Color.clear.frame(width: CGFloat(days.count) * columnWidth, height: hours.height)
+        Color.clear.frame(width: columns.width, height: hours.height)
         ForEach(drawnColumns, id: \.self) { column in
           DayColumn(viewModel: viewModel, day: days.day(at: column), hours: hours, addMeal: addMeal)
-            .frame(width: columnWidth, height: hours.height)
-            .offset(x: CGFloat(column) * columnWidth)
+            .frame(width: columns.columnWidth, height: hours.height)
+            .offset(x: columns.x(ofColumn: column))
         }
       }
     }
     .scrollPosition($horizontal)
-    .scrollTargetBehavior(OneDayAtATime(days: days, columnWidth: columnWidth))
+    .scrollTargetBehavior(OneDayAtATime(columns: columns))
     .onScrollGeometryChange(for: CGFloat.self, of: \.contentOffset.x) { _, x in
       offset.x = x
-      let column = min(
-        max(Int((x / columnWidth).rounded()), 0), days.count - CalendarDays.visible)
+      let column = columns.firstColumn(atX: x)
       guard column != firstColumn else { return }
       firstColumn = column
       // Passing by on the way to a jump's day must not load every day in between.
@@ -117,7 +117,7 @@ private struct ScrollingGrid: View {
 
   /// Scrolls to the first day the view model wants, and to `time` unless it is on screen already.
   private func show(_ time: TimeOfDay) {
-    horizontal.scrollTo(x: CGFloat(days.index(of: viewModel.leadingDay)) * columnWidth)
+    horizontal.scrollTo(x: columns.x(ofColumn: days.index(of: viewModel.leadingDay)))
     let y = hours.y(ofMinute: time.minutes)
     if y < offset.visible.minY || y > offset.visible.maxY - hours.hourHeight / 2 {
       vertical.scrollTo(y: hours.top(showing: time))
@@ -144,29 +144,27 @@ extension HourScale {
 }
 
 private struct OneDayAtATime: ScrollTargetBehavior {
-  let days: CalendarDays
-  let columnWidth: CGFloat
+  let columns: ColumnScale
 
   func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
-    let column = days.index(
-      swipingFrom: context.originalTarget.rect.minX, to: target.rect.minX, columnWidth: columnWidth)
-    target.rect.origin.x = CGFloat(column) * columnWidth
+    let column = columns.firstColumn(
+      swipingFrom: context.originalTarget.rect.minX, to: target.rect.minX)
+    target.rect.origin.x = columns.x(ofColumn: column)
   }
 }
 
 private struct DayTitles: View {
-  let days: CalendarDays
+  let columns: ColumnScale
+  let drawn: Range<Int>
   let today: Day
-  let columns: Range<Int>
-  let columnWidth: CGFloat
   let offset: GridOffset
 
   var body: some View {
     ZStack(alignment: .topLeading) {
-      ForEach(columns, id: \.self) { column in
-        title(days.day(at: column))
-          .frame(width: columnWidth)
-          .offset(x: CGFloat(column) * columnWidth - offset.x)
+      ForEach(drawn, id: \.self) { column in
+        title(columns.days.day(at: column))
+          .frame(width: columns.columnWidth)
+          .offset(x: columns.x(ofColumn: column) - offset.x)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

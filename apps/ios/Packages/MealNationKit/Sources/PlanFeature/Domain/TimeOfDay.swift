@@ -5,12 +5,6 @@ public struct TimeOfDay: Hashable, Comparable, Sendable {
   /// Minutes since midnight, always less than a day.
   public let minutes: Int
 
-  /// Nil outside the day.
-  public init?(minutes: Int) {
-    guard (0..<Self.minutesPerDay).contains(minutes) else { return nil }
-    self.minutes = minutes
-  }
-
   public init(hour: Int, minute: Int = 0) {
     precondition((0..<24).contains(hour) && (0..<60).contains(minute), "not a time of day")
     minutes = hour * 60 + minute

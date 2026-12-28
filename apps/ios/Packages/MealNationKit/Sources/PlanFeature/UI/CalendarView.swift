@@ -7,8 +7,9 @@ public struct CalendarView: View {
   @State private var viewModel: CalendarViewModel
   @State private var newMeal: NewMeal?
 
-  public init(repository: any WeekPlanRepository) {
-    _viewModel = State(initialValue: CalendarViewModel(repository: repository))
+  public init(repository: any WeekPlanRepository, householdID: @escaping CurrentHouseholdID) {
+    _viewModel = State(
+      initialValue: CalendarViewModel(repository: repository, householdID: householdID))
   }
 
   public var body: some View {

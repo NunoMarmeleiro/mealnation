@@ -12,20 +12,6 @@ public struct SupabaseWeekPlanRepository: WeekPlanRepository {
     supabase = connection.client
   }
 
-  /// RLS shows only the user's own households. Until sharing (F10) there is one; after it, the
-  /// oldest is at least always the same one.
-  public func householdID() async throws(WeekPlanError) -> UUID {
-    let rows: [HouseholdRow]
-    do {
-      rows = try await supabase.from("households").select("id").order("created_at").limit(1)
-        .retry(enabled: false).execute().value
-    } catch {
-      throw .request(RequestFailure(error))
-    }
-    guard let row = rows.first else { throw .request(.failed) }
-    return row.id
-  }
-
   public func meals(
     householdID: UUID, days: ClosedRange<Day>
   ) async throws(WeekPlanError) -> [Meal] {
@@ -58,10 +44,6 @@ public struct SupabaseWeekPlanRepository: WeekPlanRepository {
       throw .request(RequestFailure(error))
     }
   }
-}
-
-private struct HouseholdRow: Decodable {
-  let id: UUID
 }
 
 private struct MealRow: Decodable {

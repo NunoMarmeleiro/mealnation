@@ -2,6 +2,9 @@ import Common
 import Foundation
 import Observation
 
+/// Saves a meal and shows it in the calendar.
+public typealias SaveMeal = @MainActor (Meal) async throws(WeekPlanError) -> Void
+
 /// The form that adds a meal from a name, a day and a time.
 @MainActor @Observable
 public final class AddMealViewModel {
@@ -13,11 +16,9 @@ public final class AddMealViewModel {
 
   /// One per form, not per attempt: a retry after a lost response replaces the meal (ADR-0018).
   private let mealID = UUID()
-  private let saveMeal: @MainActor (Meal) async throws(WeekPlanError) -> Void
+  private let saveMeal: SaveMeal
 
-  public init(
-    eatsAt: WallClockTime, save: @escaping @MainActor (Meal) async throws(WeekPlanError) -> Void
-  ) {
+  public init(eatsAt: WallClockTime, save: @escaping SaveMeal) {
     self.eatsAt = eatsAt
     saveMeal = save
   }
@@ -32,7 +33,9 @@ public final class AddMealViewModel {
     defer { isSaving = false }
     do throws(WeekPlanError) {
       try await saveMeal(
-        Meal(id: mealID, eatsAt: eatsAt, eatMinutes: 30, dishes: [Dish(name: trimmedName)]))
+        Meal(
+          id: mealID, eatsAt: eatsAt, eatMinutes: Meal.defaultEatMinutes,
+          dishes: [Dish(name: trimmedName)]))
       errorMessage = nil
       isSaved = true
     } catch {

@@ -74,6 +74,13 @@ import Testing
     #expect(blocks(on: tuesday, meals) == ["Late snack 0-15 lane 1 of 1"])
   }
 
+  /// They don't overlap in time, but the snack is drawn from 23:45 and would cover the end of the tea.
+  @Test func aSliverMovesBesideTheMealItWouldCover() {
+    let blocks = blocks(
+      on: monday, [meal("Tea", at: "23:20"), meal("Late snack", at: "23:55")])
+    #expect(blocks == ["Tea 1400-1430 lane 1 of 2", "Late snack 1425-1440 lane 2 of 2"])
+  }
+
   /// Lisbon's clocks skip 01:00 to 02:00 on this day, which the grid doesn't.
   @Test func aDayWhenTheClocksChangeIsLikeAnyOther() throws {
     let day = try #require(Day("2027-03-28"))

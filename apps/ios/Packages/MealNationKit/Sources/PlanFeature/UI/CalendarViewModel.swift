@@ -2,6 +2,10 @@ import Common
 import Foundation
 import Observation
 
+/// The household whose week plan the app shows. The shell answers, because features don't import each
+/// other (ADR-0018). Asked before every request, so a failed lookup is simply tried again.
+public typealias CurrentHouseholdID = @MainActor () async throws(WeekPlanError) -> UUID
+
 /// The calendar: which three days are on screen, their meals, and what the wall clock shows now.
 @MainActor @Observable
 public final class CalendarViewModel {
@@ -21,11 +25,11 @@ public final class CalendarViewModel {
   /// Kept when a reload fails, since slightly old data beats a blank screen.
   private var meals: [Meal.ID: Meal] = [:]
   private var loadedDays: Set<Day> = []
-  private var householdID: UUID?
   /// Counts the reads and saves, so that only an answer newer than all of them is shown.
   @ObservationIgnored private var latestRequest = 0
 
   private let repository: any WeekPlanRepository
+  private let householdID: CurrentHouseholdID
   private let clock: @MainActor () -> WallClockTime
 
   /// Days loaded on each side of the screen, so that a swipe shows its meals at once.
@@ -33,11 +37,13 @@ public final class CalendarViewModel {
 
   public init(
     repository: any WeekPlanRepository,
+    householdID: @escaping CurrentHouseholdID,
     clock: @escaping @MainActor () -> WallClockTime = {
       WallClockTime(.now, in: .autoupdatingCurrent)
     }
   ) {
     self.repository = repository
+    self.householdID = householdID
     self.clock = clock
     let now = clock()
     self.now = now
@@ -71,7 +77,7 @@ public final class CalendarViewModel {
     // A meal from the day before may go on after midnight.
     let read = shown.lowerBound.adding(days: -1)...shown.upperBound
     do throws(WeekPlanError) {
-      let answer = try await repository.meals(householdID: currentHouseholdID(), days: read)
+      let answer = try await repository.meals(householdID: householdID(), days: read)
       guard request == latestRequest else { return }
       meals = meals.filter { !read.contains($0.value.eatsAt.day) }
       for meal in answer { meals[meal.id] = meal }
@@ -92,7 +98,7 @@ public final class CalendarViewModel {
   /// Saves the meal and shows it, moving to its day if that isn't on screen. Load again afterwards,
   /// because an answer still on its way may be from before the save and is then ignored.
   public func save(_ meal: Meal) async throws(WeekPlanError) {
-    try await repository.save(meal, householdID: currentHouseholdID())
+    try await repository.save(meal, householdID: householdID())
     latestRequest += 1
     meals[meal.id] = meal
     if !visibleDays.contains(meal.eatsAt.day) { leadingDay = days.leading(meal.eatsAt.day) }
@@ -123,12 +129,5 @@ public final class CalendarViewModel {
 
   private func jump(to time: WallClockTime) {
     jump = Jump(number: (jump?.number ?? 0) + 1, time: time)
-  }
-
-  private func currentHouseholdID() async throws(WeekPlanError) -> UUID {
-    if let householdID { return householdID }
-    let id = try await repository.householdID()
-    householdID = id
-    return id
   }
 }

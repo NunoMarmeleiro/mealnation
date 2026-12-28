@@ -22,15 +22,15 @@ public struct WallClockTime: Hashable, Comparable, Sendable {
 
   /// This time as if the wall were in GMT, where no hour is skipped or repeated. For pickers and
   /// formats, which must also use GMT; it says nothing about when this time happens.
-  public var pickerDate: Date { day.pickerDate.addingTimeInterval(Double(time.minutes) * 60) }
+  public var gmtDate: Date { day.gmtDate.addingTimeInterval(Double(time.minutes) * 60) }
 
-  public init(pickerDate: Date) {
-    self.init(pickerDate, in: .gmt)
+  public init(gmtDate: Date) {
+    self.init(gmtDate, in: .gmt)
   }
 
   /// Moves the hands of the clock, past midnight if needed, whatever the clocks do that night.
   public func adding(minutes: Int) -> WallClockTime {
-    WallClockTime(pickerDate: pickerDate.addingTimeInterval(Double(minutes) * 60))
+    WallClockTime(gmtDate: gmtDate.addingTimeInterval(Double(minutes) * 60))
   }
 
   public static func < (left: WallClockTime, right: WallClockTime) -> Bool {

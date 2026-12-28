@@ -70,19 +70,6 @@ import Testing
     }
   }
 
-  @Test func findsTheHousehold() async throws {
-    let repository = repository(
-      answering: .response(
-        status: 200, json: #"[{"id": "0b6c1f7e-2a3d-4e5f-8a9b-0c1d2e3f4a5b"}]"#))
-    #expect(try await repository.householdID() == householdID)
-  }
-
-  /// Every user has a household, so none at all means the read went wrong.
-  @Test func failsWithoutAHousehold() async {
-    let repository = repository(answering: .response(status: 200, json: "[]"))
-    await #expect(throws: WeekPlanError.request(.failed)) { try await repository.householdID() }
-  }
-
   /// The payload is the contract in F05, API. The day and time go as they are on the wall, also at
   /// an hour that Lisbon's clocks skip.
   @Test func savesAMealWithItsDishes() async throws {
@@ -131,7 +118,6 @@ import Testing
   func tellsWhyNoAnswerCame(code: URLError.Code, expected: RequestFailure) async {
     let repository = repository(answering: .failure(code))
     let error = WeekPlanError.request(expected)
-    await #expect(throws: error) { try await repository.householdID() }
     await #expect(throws: error) {
       try await repository.meals(householdID: householdID, days: day...day)
     }

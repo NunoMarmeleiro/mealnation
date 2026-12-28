@@ -7,10 +7,7 @@ struct AddMealView: View {
   @FocusState private var isNaming: Bool
   private let days: CalendarDays
 
-  init(
-    eatsAt: WallClockTime, days: CalendarDays,
-    save: @escaping @MainActor (Meal) async throws(WeekPlanError) -> Void
-  ) {
+  init(eatsAt: WallClockTime, days: CalendarDays, save: @escaping SaveMeal) {
     _viewModel = State(initialValue: AddMealViewModel(eatsAt: eatsAt, save: save))
     self.days = days
   }
@@ -27,7 +24,7 @@ struct AddMealView: View {
           DatePicker("Day", selection: eatsAt, in: pickerRange, displayedComponents: .date)
           DatePicker("Time", selection: eatsAt, displayedComponents: .hourAndMinute)
         }
-        // The pickers show `pickerDate`, which is in GMT wherever the phone is.
+        // The pickers show `gmtDate`, which is in GMT wherever the phone is.
         .environment(\.timeZone, .gmt)
         .environment(\.calendar, calendar)
         if let message = viewModel.errorMessage {
@@ -60,15 +57,15 @@ struct AddMealView: View {
 
   private var eatsAt: Binding<Date> {
     Binding {
-      viewModel.eatsAt.pickerDate
+      viewModel.eatsAt.gmtDate
     } set: {
-      viewModel.eatsAt = WallClockTime(pickerDate: $0)
+      viewModel.eatsAt = WallClockTime(gmtDate: $0)
     }
   }
 
   private var pickerRange: ClosedRange<Date> {
     days.all.lowerBound
-      .pickerDate...days.all.upperBound.adding(days: 1).pickerDate
+      .gmtDate...days.all.upperBound.adding(days: 1).gmtDate
       .addingTimeInterval(-1)
   }
 

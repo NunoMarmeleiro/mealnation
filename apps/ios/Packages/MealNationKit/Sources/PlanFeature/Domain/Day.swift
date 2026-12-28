@@ -19,7 +19,7 @@ public struct Day: Hashable, Comparable, Sendable {
   }
 
   /// The day as `yyyy-MM-dd`.
-  public var text: String { pickerDate.formatted(Self.format) }
+  public var text: String { gmtDate.formatted(Self.format) }
 
   public func adding(days: Int) -> Day { Day(number: number + days) }
 
@@ -28,7 +28,7 @@ public struct Day: Hashable, Comparable, Sendable {
   public static func < (left: Day, right: Day) -> Bool { left.number < right.number }
 
   /// The day at midnight in GMT, for Foundation's formats and pickers, which must also use GMT.
-  var pickerDate: Date { Date(timeIntervalSinceReferenceDate: Double(number) * 86_400) }
+  var gmtDate: Date { Date(timeIntervalSinceReferenceDate: Double(number) * 86_400) }
 
   private static let format = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day()
 }

@@ -10,7 +10,7 @@ actor FakeWeekPlanRepository: WeekPlanRepository {
   private var holdsAnswers = false
   private var held: [CheckedContinuation<Void, Never>?] = []
 
-  private let household = UUID()
+  let household = UUID()
 
   init(_ meals: [Meal] = [], failure: WeekPlanError? = nil) {
     saved = meals
@@ -33,10 +33,8 @@ actor FakeWeekPlanRepository: WeekPlanRepository {
     while held.count < count { await Task.yield() }
   }
 
-  func householdID() async throws(WeekPlanError) -> UUID {
-    if let failure { throw failure }
-    return household
-  }
+  /// What the shell passes to the calendar.
+  nonisolated func householdID() async throws(WeekPlanError) -> UUID { household }
 
   func meals(householdID: UUID, days: ClosedRange<Day>) async throws(WeekPlanError) -> [Meal] {
     // Decided when asked, as a slow server would.

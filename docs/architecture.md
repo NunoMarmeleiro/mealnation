@@ -45,7 +45,7 @@ flowchart LR
 | Component | Tech | Responsibility |
 |---|---|---|
 | iOS app | Swift 6, SwiftUI, `@Observable`, iOS 18+ | Screens (weekly calendar first), camera and barcode capture, review screens for AI proposals, offline cache |
-| `MealNationKit` | Local Swift package | All app code except the app shell: `Session` (sign-in), `PlanFeature` (the calendar), `Settings`, `Common` (what no feature owns), `APIClient` and `SupabaseBackend` now; later one module per feature |
+| `MealNationKit` | Local Swift package | All app code except the app shell: `Session` (sign-in), `Households` (which household the app shows), `PlanFeature` (the calendar), `Settings`, `Common` (what no feature owns), `APIClient` and `SupabaseBackend` now; later one module per feature |
 | Postgres | Supabase | Source of truth; all business rules; RLS isolates households |
 | Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI and external data lookups, returned as proposals; contract owner |
 | Android app (M13) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
@@ -106,7 +106,7 @@ For a reader who knows Java or C#:
 | `UI/` in a feature | Presentation and application layers together: a ViewModel is the application service of one screen |
 | View (SwiftUI) | A template that redraws itself when the state it reads changes |
 | `…ViewModel` (`@Observable`) | A WPF ViewModel, without writing `INotifyPropertyChanged` by hand: one screen's state and actions |
-| `…Store` | A singleton service holding app-wide state, such as the session |
+| `…Store` | A singleton service holding app-wide state: `SessionStore` the session, `HouseholdStore` the current household |
 | `Domain/` in a feature | The domain layer of one module in a modular monolith |
 | Repository protocol | A repository interface, declared by the feature that uses it |
 | `SupabaseBackend` | The infrastructure project that implements those interfaces |
@@ -256,7 +256,7 @@ public enum WeekPlanError: Error, Equatable, Sendable {
 // In CalendarViewModel, an @MainActor @Observable class:
 public func copyLastWeek() async {
   do throws(WeekPlanError) {
-    try await repository.copyWeek(householdID: householdID, from: lastWeek, to: week)
+    try await repository.copyWeek(householdID: householdID(), from: lastWeek, to: week)
     await load()
   } catch {
     switch error {
@@ -303,7 +303,7 @@ try await supabase.from("meals").select("*, meal_dishes(*)").retry(enabled: fals
 
 `Day` and `TimeOfDay` are `PlanFeature`'s own wall-clock types, with no time zone, and travel as text. supabase-swift sends a plain `Date` as a UTC timestamp, so midnight in a Portuguese summer would reach a SQL `date` as the day before. Only "now" starts from an instant; pickers and formats use a `Date` in GMT, never the phone's zone.
 
-**App shell.** It creates `SupabaseWeekPlanRepository` with the shared connection and passes it to the ViewModel. Once recipes exist (M4), it also passes in their picker, because `PlanFeature` may not import that module.
+**App shell.** It creates `SupabaseWeekPlanRepository` with the shared connection and passes it to the ViewModel, with a closure that asks `HouseholdStore` for the signed-in user's household: `PlanFeature` may not import `Households`' store. Once recipes exist (M4), it also passes in their picker, because `PlanFeature` may not import that module.
 
 **Tests.** pgTAP: the copy lands on the same weekdays and times, a second copy adds nothing, and a user cannot copy another household's week. Swift Testing with a fake repository: after `copyLastWeek()` the ViewModel shows the new meals, or the right message.
 

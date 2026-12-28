@@ -33,8 +33,8 @@ M1 is a paper diary: write a meal down, move it, cross it out. If a paper diary 
 ## Layout
 Chosen on 2026-12-26 from three prototypes (#52): an hour grid in the style of Apple's Calendar.
 
-- **Grid**: days are columns and every hour has the same height, so heights show real time. Overlapping blocks share the column side by side. The hour labels and the day titles stay in place while scrolling, and a red line marks now.
-- **Views**: day, 3 days (the default, starting today) and week (from its first day). Day and 3 days are swiped one day at a time, the week one week at a time.
+- **Grid**: days are columns and every hour has the same height, so heights show real time. Overlapping blocks share the column side by side. A block shorter than 15 minutes is drawn as 15, and counts as 15 for overlaps. The hour labels and the day titles stay in place while scrolling, and a red line marks now.
+- **Views**: day, 3 days (the default, starting today) and week (from its first day). Day and 3 days are swiped one day at a time, the week one week at a time. The calendar, and so the day picker, reaches one year back and two years ahead.
 - **Changing view**: a button at the top right names the current view and lists the others. Pinching does the same, one view at a time, and zooms in on the day under the fingers. Both exist because nothing on screen shows that pinching works. The time of day on screen stays the same.
 - **Sideways**: turning the phone from day or 3 days shows the week with wider columns; turning it back returns to the view before.
 - **Blocks**: cooking is orange and eating is green, in one block; a gap between them is pale green. A dish that needs cooking gives the block a dashed orange border and a pan. A skipped meal is grey and struck through, a past one is faded.

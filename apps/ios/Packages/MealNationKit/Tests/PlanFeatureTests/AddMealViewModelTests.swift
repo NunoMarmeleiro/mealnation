@@ -71,7 +71,8 @@ import Testing
   }
 
   private func form() -> AddMealViewModel {
-    let calendar = CalendarViewModel(repository: repository, clock: { slot })
+    let calendar = CalendarViewModel(
+      repository: repository, householdID: repository.householdID, clock: { slot })
     return AddMealViewModel(eatsAt: slot, save: calendar.save)
   }
 }

@@ -23,6 +23,8 @@ targets:
     sources: [MealNation]
     dependencies:
       - package: MealNationKit
+        product: Households
+      - package: MealNationKit
         product: PlanFeature
       - package: MealNationKit
         product: Session
@@ -48,6 +50,7 @@ schemes:
         MealNation: all
     test:
       targets:
+        - package: MealNationKit/HouseholdsTests
         - package: MealNationKit/PlanFeatureTests
         - package: MealNationKit/SessionTests
         - package: MealNationKit/SettingsTests

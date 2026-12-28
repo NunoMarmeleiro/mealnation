@@ -74,7 +74,7 @@ import Testing
     let parts = text.split(separator: " ").map(String.init)
     let chosen = WallClockTime(
       day: try #require(Day(parts[0])), time: try #require(TimeOfDay(parts[1])))
-    #expect(WallClockTime(pickerDate: chosen.pickerDate) == chosen)
+    #expect(WallClockTime(gmtDate: chosen.gmtDate) == chosen)
   }
 
   @Test func comesInOrder() throws {
