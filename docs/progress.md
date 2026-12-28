@@ -6,7 +6,7 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 **M1: Calendar** ([F05](features/F05-weekly-meal-prep-calendar.md)): meals as blocks on a calendar, with nothing but a name needed. Cooking covers meals; recipes, stock and the diet profile come later ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
 
-Next concrete step: #11, the calendar with meals, in the layout chosen in [F05](features/F05-weekly-meal-prep-calendar.md#layout).
+Next concrete step: the app half of #11, the calendar with meals on top of `save_meal`, in the layout chosen in [F05](features/F05-weekly-meal-prep-calendar.md#layout).
 
 By hand, left from sign-in: run `scripts/local_backend.sh` (function output is also in `.logs/api.log`), type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the sign-in item below; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
 
@@ -60,6 +60,7 @@ Later ideas, with no milestone: month and year views, undoing the last change, r
 
 One line each: what changed and where its details are.
 
+- 2026-12-28: #11, database half: `meals`, `meal_dishes` and `save_meal`, the only way to write them ([F05](features/F05-weekly-meal-prep-calendar.md#api)).
 - 2026-12-26: #52 the calendar's layout is chosen: an hour grid with day, 3 days and week ([F05](features/F05-weekly-meal-prep-calendar.md#layout)). The prototype is not kept in the repo.
 - 2026-12-26: The calendar comes first: meals are blocks with a name and a time, and cooking covers them. New milestones M1 to M13 on GitHub, M1 issues rewritten ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
 - 2026-12-24: #49 `RequestFailure` moved to `Common`, reads the errors of all three clients (a 503 from PostgREST no longer looks like a general failure) and builds the shared sentences ([ADR-0018](adr/0018-ios-feature-modules.md)).

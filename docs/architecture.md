@@ -180,7 +180,7 @@ A feature that needs AI or an external service also gets an `api` route, see [AI
 
 ### Worked example: copy last week's plan
 
-> **Planned, not built.** `meals`, `meal_dishes`, `copy_week`, `PlanFeature` and every type below do not exist yet; they arrive with #11 and #13. The code is a sketch of the pattern, not the final design.
+> **Planned, not built.** Only the tables `meals` and `meal_dishes` exist (`supabase/schemas/planning/`). `copy_week`, `PlanFeature` and every type below arrive with #11's app half and #13. The code is a sketch of the pattern, not the final design.
 
 The user taps "Copy last week" in the week view:
 
@@ -190,7 +190,7 @@ The user taps "Copy last week" in the week view:
 | 2 | `WeekPlanViewModel` in `PlanFeature` | Calls the repository, then reloads the week or sets an error message. |
 | 3 | `WeekPlanRepository` in `PlanFeature` | The protocol: what the screen needs, in domain types. |
 | 4 | `SupabaseWeekPlanRepository` in `SupabaseBackend` | Sends `POST /rest/v1/rpc/copy_week` through supabase-swift, and translates errors. |
-| 5 | `copy_week` in Postgres | Copies the rows in one transaction, as the signed-in user. |
+| 5 | `copy_week` in Postgres | Checks that the user is a member of the household, then copies the rows in one transaction. |
 
 **Database.** Copying a week is a user action over many rows in two tables that must all succeed or fail together, so it is a function (shortened here: the real one copies every column and leaves out deleted meals):
 
@@ -198,9 +198,17 @@ The user taps "Copy last week" in the week view:
 create function public.copy_week(household_id uuid, from_week date, to_week date)
 returns void
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
+  if not exists (
+    select 1 from private.household_ids_for((select auth.uid())) as h (id)
+    where h.id = copy_week.household_id
+  ) then
+    raise exception 'not_a_household_member';
+  end if;
+
   -- A retry after a lost response finds the copied meals and stops here.
   if exists (
     select 1 from public.meals m
@@ -230,7 +238,7 @@ revoke execute on function public.copy_week(uuid, date, date) from public, anon;
 grant execute on function public.copy_week(uuid, date, date) to authenticated;
 ```
 
-It runs with the caller's rights, so RLS keeps it inside the user's households. It needs no definer rights as long as the user may insert into both tables; #11 decides that when it adds `save_meal`. The database creates these rows, so app-generated IDs cannot stop a retry from copying the week twice; the check for a filled week does. The real function (#13) also lets the user add to or replace a filled week, so it needs another way to recognise a retry.
+Users may only read both tables, because a direct write could leave a meal without a dish. So this function, like `save_meal`, runs with definer rights, which bypass RLS, and checks the household itself. The database creates these rows, so app-generated IDs cannot stop a retry from copying the week twice; the check for a filled week does. The real function (#13) also lets the user add to or replace a filled week, so it needs another way to recognise a retry.
 
 **Feature module.** The protocol and the ViewModel know nothing about Supabase:
 

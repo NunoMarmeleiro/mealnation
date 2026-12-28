@@ -1,6 +1,6 @@
 # Meal lifecycle
 
-How a meal and its dishes change state ([ADR-0021](../adr/0021-meals-first-cooking-covers-them.md)). Planned, not built: meals arrive with M1, prep sessions with M2 and ready portions with M3. Terms: [GLOSSARY.md](../../GLOSSARY.md).
+How a meal and its dishes change state ([ADR-0021](../adr/0021-meals-first-cooking-covers-them.md)). Built so far: `save_meal` creates a meal with its dishes or replaces it, which can change its day and time. Skipping and deleting arrive with #12, sources with #53 and #54, prep sessions with M2 and ready portions with M3. Terms: [GLOSSARY.md](../../GLOSSARY.md).
 
 ## Meal
 
