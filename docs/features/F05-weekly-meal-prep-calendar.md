@@ -47,11 +47,11 @@ Rejected: folding empty hours (the whole day fits on one screen, but an hour cha
 M1:
 
 - [x] A prototype decides the layout, starting from the style of Apple's Calendar (#52, see Layout).
-- [ ] The calendar opens on three days starting today, on an hour grid (#11).
+- [x] The calendar opens on three days starting today, on an hour grid (#11).
 - [ ] Day, 3 days and week can be chosen with a button or by pinching, and turning the phone sideways shows the week (#56).
-- [ ] A meal can be created from a name, a day and a time; eating lasts 30 minutes by default (#11).
+- [x] A meal can be created from a name, a day and a time; eating lasts 30 minutes by default (#11).
 - [x] A meal always has at least one named dish, saved with it in one transaction (SQL test, #11).
-- [ ] Meals may overlap and may be added in the past (#11).
+- [x] Meals may overlap and may be added in the past (#11).
 - [x] RLS: members see and change only their household's meals (SQL test with two users, #11).
 - [ ] A dish without a source shows as "needs cooking" (#53).
 - [ ] A meal has cooking exactly when one of its dishes is cooked for it; cooking is on the same day and ends no later than eating starts (SQL test, #53).

@@ -10,6 +10,7 @@ let package = Package(
   // macOS is listed only so `swift test` runs on a Mac without a simulator.
   platforms: [.iOS(.v18), .macOS(.v15)],
   products: [
+    .library(name: "PlanFeature", targets: ["PlanFeature"]),
     .library(name: "Session", targets: ["Session"]),
     .library(name: "Settings", targets: ["Settings"]),
     .library(name: "SupabaseBackend", targets: ["SupabaseBackend"]),
@@ -26,6 +27,8 @@ let package = Package(
     .target(name: "Common"),
     // Sign-in state and screens. Talks to auth only through the `SessionClient` protocol.
     .target(name: "Session", dependencies: ["Common"]),
+    // The Plan tab: the calendar with the household's meals.
+    .target(name: "PlanFeature", dependencies: ["Common"]),
     // The Settings tab: the signed-in user's profile and households.
     .target(name: "Settings", dependencies: ["Common"]),
     // The client generated at build time from contracts/openapi.json (symlinked into the target).
@@ -40,9 +43,10 @@ let package = Package(
     .target(
       name: "SupabaseBackend",
       dependencies: [
-        "Common", "Session", "Settings", "APIClient", openAPIRuntime,
+        "Common", "PlanFeature", "Session", "Settings", "APIClient", openAPIRuntime,
         .product(name: "Supabase", package: "supabase-swift"),
       ]),
+    .testTarget(name: "PlanFeatureTests", dependencies: ["PlanFeature", "Common"]),
     .testTarget(name: "SessionTests", dependencies: ["Session", "Common"]),
     .testTarget(name: "SettingsTests", dependencies: ["Settings", "Common"]),
     .testTarget(name: "APIClientTests", dependencies: ["APIClient", openAPIRuntime, httpTypes]),

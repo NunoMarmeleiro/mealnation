@@ -13,6 +13,7 @@
 const allowed = new Set([
   "admin", // supabaseAdmin
   "cause", // Error.cause
+  "closed", // Swift ClosedRange
   "component", // URLComponents, OpenAPI components
   "group", // SwiftUI Group, SQL group by
   "match", // String.match
@@ -20,6 +21,7 @@ const allowed = new Set([
   "section", // SwiftUI Section
   "status", // HTTP status
   "storage", // AuthLocalStorage
+  "zone", // TimeZone
 ]);
 
 type Avoided = { phrase: string; terms: string[] };

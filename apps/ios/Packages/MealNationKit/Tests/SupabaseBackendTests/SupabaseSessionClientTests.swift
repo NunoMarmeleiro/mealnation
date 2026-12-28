@@ -73,6 +73,32 @@ final class StubProtocol: URLProtocol {
     return URL(string: "http://\(host)")!
   }
 
+  struct Sent: Sendable {
+    let url: URL
+    let body: Data
+  }
+
+  nonisolated(unsafe) private static var sent: [String: [Sent]] = [:]
+
+  /// What was sent to the Supabase at `url`, oldest first.
+  static func requests(to url: URL) -> [Sent] {
+    lock.withLock { sent[url.host() ?? ""] ?? [] }
+  }
+
+  private static func record(_ request: URLRequest, to url: URL) {
+    var body = request.httpBody ?? Data()
+    // URLSession hands a body to a URLProtocol as a stream.
+    if let stream = request.httpBodyStream {
+      stream.open()
+      defer { stream.close() }
+      var buffer = [UInt8](repeating: 0, count: 4096)
+      while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 {
+        body.append(contentsOf: buffer[..<count])
+      }
+    }
+    lock.withLock { sent[url.host() ?? "", default: []].append(Sent(url: url, body: body)) }
+  }
+
   private static func answer(to url: URL) -> Answer? {
     guard let host = url.host() else { return nil }
     return lock.withLock {
@@ -89,6 +115,7 @@ final class StubProtocol: URLProtocol {
       client?.urlProtocol(self, didFailWithError: URLError(.badURL))
       return
     }
+    Self.record(request, to: url)
     switch answer {
     case .failure(let code):
       client?.urlProtocol(self, didFailWithError: URLError(code))

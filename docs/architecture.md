@@ -45,7 +45,7 @@ flowchart LR
 | Component | Tech | Responsibility |
 |---|---|---|
 | iOS app | Swift 6, SwiftUI, `@Observable`, iOS 18+ | Screens (weekly calendar first), camera and barcode capture, review screens for AI proposals, offline cache |
-| `MealNationKit` | Local Swift package | All app code except the app shell: `Session` (sign-in), `Settings`, `Common` (what no feature owns), `APIClient` and `SupabaseBackend` now; later one module per feature |
+| `MealNationKit` | Local Swift package | All app code except the app shell: `Session` (sign-in), `PlanFeature` (the calendar), `Settings`, `Common` (what no feature owns), `APIClient` and `SupabaseBackend` now; later one module per feature |
 | Postgres | Supabase | Source of truth; all business rules; RLS isolates households |
 | Edge Function `api` | Deno + Hono + `@hono/zod-openapi` | AI and external data lookups, returned as proposals; contract owner |
 | Android app (M13) | Kotlin + Jetpack Compose | Same API contract and same Supabase tables |
@@ -180,14 +180,14 @@ A feature that needs AI or an external service also gets an `api` route, see [AI
 
 ### Worked example: copy last week's plan
 
-> **Planned, not built.** Only the tables `meals` and `meal_dishes` exist (`supabase/schemas/planning/`). `copy_week`, `PlanFeature` and every type below arrive with #11's app half and #13. The code is a sketch of the pattern, not the final design.
+> **Partly built.** The tables `meals` and `meal_dishes`, `PlanFeature` with its calendar, `WeekPlanRepository` and `SupabaseWeekPlanRepository` exist (#11). `copy_week` and everything about copying below arrive with #13. That code is a sketch of the pattern, not the final design.
 
 The user taps "Copy last week" in the week view:
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | `WeekPlanView` in `PlanFeature` | The button calls `viewModel.copyLastWeek()`. No logic here. |
-| 2 | `WeekPlanViewModel` in `PlanFeature` | Calls the repository, then reloads the week or sets an error message. |
+| 1 | `CalendarView` in `PlanFeature` | The button calls `viewModel.copyLastWeek()`. No logic here. |
+| 2 | `CalendarViewModel` in `PlanFeature` | Calls the repository, then reloads the week or sets an error message. |
 | 3 | `WeekPlanRepository` in `PlanFeature` | The protocol: what the screen needs, in domain types. |
 | 4 | `SupabaseWeekPlanRepository` in `SupabaseBackend` | Sends `POST /rest/v1/rpc/copy_week` through supabase-swift, and translates errors. |
 | 5 | `copy_week` in Postgres | Checks that the user is a member of the household, then copies the rows in one transaction. |
@@ -244,8 +244,8 @@ Users may only read both tables, because a direct write could leave a meal witho
 
 ```swift
 public protocol WeekPlanRepository: Sendable {
-  func meals(householdID: UUID, week: Date) async throws(WeekPlanError) -> [Meal]
-  func copyWeek(householdID: UUID, from: Date, to: Date) async throws(WeekPlanError)
+  func meals(householdID: UUID, days: ClosedRange<Day>) async throws(WeekPlanError) -> [Meal]
+  func copyWeek(householdID: UUID, from: Day, to: Day) async throws(WeekPlanError)
 }
 
 public enum WeekPlanError: Error, Equatable, Sendable {
@@ -253,7 +253,7 @@ public enum WeekPlanError: Error, Equatable, Sendable {
   case request(RequestFailure)  // from Common: offline, server unreachable or failed
 }
 
-// In WeekPlanViewModel, an @MainActor @Observable class:
+// In CalendarViewModel, an @MainActor @Observable class:
 public func copyLastWeek() async {
   do throws(WeekPlanError) {
     try await repository.copyWeek(householdID: householdID, from: lastWeek, to: week)
@@ -270,22 +270,22 @@ public func copyLastWeek() async {
 }
 ```
 
-The View shows that state and passes on taps. `.task` runs each time the screen appears, so it always reloads:
+The View shows that state and passes on taps. `.task` runs each time the screen appears, and with an `id` also when that changes, so it always reloads:
 
 ```swift
-// In WeekPlanView:
-List(viewModel.meals) { meal in MealRow(meal: meal) }
-  .task { await viewModel.load() }
+// In CalendarView:
+HourGrid(viewModel: viewModel) { newMeal = NewMeal(eatsAt: $0) }
+  .task(id: viewModel.leadingDay) { await viewModel.load() }
   .toolbar { Button("Copy last week") { Task { await viewModel.copyLastWeek() } } }
 ```
 
 **`SupabaseBackend`.** The only place that knows the function's name and its codes:
 
 ```swift
-func copyWeek(householdID: UUID, from: Date, to: Date) async throws(WeekPlanError) {
+func copyWeek(householdID: UUID, from: Day, to: Day) async throws(WeekPlanError) {
   do {
     // Private Encodable type with the SQL parameter names; its days are "yyyy-MM-dd" strings.
-    let params = CopyWeekParams(householdID: householdID, from: day(from), to: day(to))
+    let params = CopyWeekParams(householdID: householdID, from: from.text, to: to.text)
     try await supabase.rpc("copy_week", params: params).execute()
   } catch let error as PostgrestError where error.message == "week_not_empty" {
     throw .weekNotEmpty
@@ -301,7 +301,7 @@ func copyWeek(householdID: UUID, from: Date, to: Date) async throws(WeekPlanErro
 try await supabase.from("meals").select("*, meal_dishes(*)").retry(enabled: false).execute().value
 ```
 
-`day(_:)` formats the date in the user's calendar. supabase-swift sends a plain `Date` as a UTC timestamp, so midnight in a Portuguese summer would reach a SQL `date` as the day before.
+`Day` and `TimeOfDay` are `PlanFeature`'s own wall-clock types, with no time zone, and travel as text. supabase-swift sends a plain `Date` as a UTC timestamp, so midnight in a Portuguese summer would reach a SQL `date` as the day before. Only "now" starts from an instant; pickers and formats use a `Date` in GMT, never the phone's zone.
 
 **App shell.** It creates `SupabaseWeekPlanRepository` with the shared connection and passes it to the ViewModel. Once recipes exist (M4), it also passes in their picker, because `PlanFeature` may not import that module.
 

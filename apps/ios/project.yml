@@ -23,6 +23,8 @@ targets:
     sources: [MealNation]
     dependencies:
       - package: MealNationKit
+        product: PlanFeature
+      - package: MealNationKit
         product: Session
       - package: MealNationKit
         product: Settings
@@ -46,8 +48,9 @@ schemes:
         MealNation: all
     test:
       targets:
+        - package: MealNationKit/PlanFeatureTests
         - package: MealNationKit/SessionTests
         - package: MealNationKit/SettingsTests
         - package: MealNationKit/APIClientTests
-        # Sign-in tests skip unless SUPABASE_INTEGRATION=1; the api mapping tests always run.
+        # Sign-in tests skip unless SUPABASE_INTEGRATION=1; the stubbed ones always run.
         - package: MealNationKit/SupabaseBackendTests
