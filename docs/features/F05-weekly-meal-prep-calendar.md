@@ -33,8 +33,8 @@ M1 is a paper diary: write a meal down, move it, cross it out. If a paper diary 
 ## Layout
 Chosen on 2026-12-26 from three prototypes (#52): an hour grid in the style of Apple's Calendar.
 
-- **Grid**: days are columns and every hour has the same height, so heights show real time. Overlapping blocks share the column side by side. The hour labels and the day titles stay in place while scrolling, and a red line marks now.
-- **Views**: day, 3 days (the default, starting today) and week (from its first day). Day and 3 days are swiped one day at a time, the week one week at a time.
+- **Grid**: days are columns and every hour has the same height, so heights show real time. Overlapping blocks share the column side by side. A block shorter than 15 minutes is drawn as 15, and counts as 15 for overlaps. The hour labels and the day titles stay in place while scrolling, and a red line marks now.
+- **Views**: day, 3 days (the default, starting today) and week (from its first day). Day and 3 days are swiped one day at a time, the week one week at a time. The calendar, and so the day picker, reaches one year back and two years ahead.
 - **Changing view**: a button at the top right names the current view and lists the others. Pinching does the same, one view at a time, and zooms in on the day under the fingers. Both exist because nothing on screen shows that pinching works. The time of day on screen stays the same.
 - **Sideways**: turning the phone from day or 3 days shows the week with wider columns; turning it back returns to the view before.
 - **Blocks**: cooking is orange and eating is green, in one block; a gap between them is pale green. A dish that needs cooking gives the block a dashed orange border and a pan. A skipped meal is grey and struck through, a past one is faded.
@@ -47,11 +47,11 @@ Rejected: folding empty hours (the whole day fits on one screen, but an hour cha
 M1:
 
 - [x] A prototype decides the layout, starting from the style of Apple's Calendar (#52, see Layout).
-- [ ] The calendar opens on three days starting today, on an hour grid (#11).
+- [x] The calendar opens on three days starting today, on an hour grid (#11).
 - [ ] Day, 3 days and week can be chosen with a button or by pinching, and turning the phone sideways shows the week (#56).
-- [ ] A meal can be created from a name, a day and a time; eating lasts 30 minutes by default (#11).
+- [x] A meal can be created from a name, a day and a time; eating lasts 30 minutes by default (#11).
 - [x] A meal always has at least one named dish, saved with it in one transaction (SQL test, #11).
-- [ ] Meals may overlap and may be added in the past (#11).
+- [x] Meals may overlap and may be added in the past (#11).
 - [x] RLS: members see and change only their household's meals (SQL test with two users, #11).
 - [ ] A dish without a source shows as "needs cooking" (#53).
 - [ ] A meal has cooking exactly when one of its dishes is cooked for it; cooking is on the same day and ends no later than eating starts (SQL test, #53).

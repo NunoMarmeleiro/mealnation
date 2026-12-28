@@ -6,7 +6,7 @@ Read this first in every session. Update it when you finish a task: tick the mil
 
 **M1: Calendar** ([F05](features/F05-weekly-meal-prep-calendar.md)): meals as blocks on a calendar, with nothing but a name needed. Cooking covers meals; recipes, stock and the diet profile come later ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
 
-Next concrete step: the app half of #11, the calendar with meals on top of `save_meal`, in the layout chosen in [F05](features/F05-weekly-meal-prep-calendar.md#layout).
+Next concrete step: #53, cooking for a meal, with a fixed point ([F05](features/F05-weekly-meal-prep-calendar.md)).
 
 By hand, left from sign-in: run `scripts/local_backend.sh` (function output is also in `.logs/api.log`), type a code from Mailpit (http://127.0.0.1:54324) into the simulator once to confirm the UI path, then tick the OTP criterion in F01 and the sign-in item below; while signed in, check that Settings shows the profile name and the household role from `/api/me`.
 
@@ -21,7 +21,7 @@ Each one is a [GitHub milestone](https://github.com/NunoMarmeleiro/mealnation/mi
   - [x] `APIClient` target with `swift-openapi-generator` on `contracts/openapi.json`
   - [x] Auth middleware on the `api` function (Hono bridge from `@supabase/server`)
   - [x] Prototype that decides the calendar's layout (#52)
-  - [ ] Calendar with meals: add one by name, day and time (#11)
+  - [x] Calendar with meals: add one by name, day and time (#11)
   - [ ] Cooking for a meal, with a fixed point (#53)
   - [ ] Several dishes, no cooking, people and meal type (#54)
   - [ ] Edit, move, delete and skip (#12)
@@ -60,6 +60,7 @@ Later ideas, with no milestone: month and year views, undoing the last change, r
 
 One line each: what changed and where its details are.
 
+- 2026-12-28: #11, app half: the app opens on the calendar in `PlanFeature`, three days on an hour grid, and a tap on an empty slot adds a meal ([worked example](architecture.md#worked-example-copy-last-weeks-plan)).
 - 2026-12-28: #11, database half: `meals`, `meal_dishes` and `save_meal`, the only way to write them ([F05](features/F05-weekly-meal-prep-calendar.md#api)).
 - 2026-12-26: #52 the calendar's layout is chosen: an hour grid with day, 3 days and week ([F05](features/F05-weekly-meal-prep-calendar.md#layout)). The prototype is not kept in the repo.
 - 2026-12-26: The calendar comes first: meals are blocks with a name and a time, and cooking covers them. New milestones M1 to M13 on GitHub, M1 issues rewritten ([ADR-0021](adr/0021-meals-first-cooking-covers-them.md)).
