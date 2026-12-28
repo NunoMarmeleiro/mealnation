@@ -1,6 +1,6 @@
 -- save_meal(payload) saves a meal and its dishes together (docs/features/F05-weekly-meal-prep-calendar.md).
 begin;
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email, aud, role, email_confirmed_at)
 values ('00000000-0000-0000-0000-0000000000a3', 'a@example.com', 'authenticated', 'authenticated',
@@ -57,6 +57,11 @@ select throws_ok(
                                             "dishes": [{"name": " \t"}]}')) $$,
   'dish_without_name',
   'a name of only spaces is no name'
+);
+select throws_ok(
+  $$ select public.save_meal(pg_temp.meal('{"id": "10000000-0000-0000-0000-000000000002",
+                                            "eats_at": "24:00"}')) $$,
+  '23514', null, 'a meal at 24:00 is refused: that is 00:00 on the next day'
 );
 select is_empty(
   $$ select id from public.meals where id = '10000000-0000-0000-0000-000000000002' $$,

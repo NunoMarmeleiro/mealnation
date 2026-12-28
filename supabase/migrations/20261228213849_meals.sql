@@ -21,6 +21,7 @@ CREATE TABLE "public"."meals" (
   "eats_at"      time without time zone NOT NULL,
   "eat_minutes"  integer                NOT NULL,
   CONSTRAINT "meals_eat_minutes_check" CHECK ((eat_minutes > 0)),
+  CONSTRAINT "meals_eats_at_check" CHECK ((eats_at < '24:00:00'::time without time zone)),
   CONSTRAINT "meals_id_household_id_key" UNIQUE (id, household_id),
   CONSTRAINT "meals_pkey" PRIMARY KEY (id)
 );
