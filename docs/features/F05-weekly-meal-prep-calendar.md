@@ -50,9 +50,9 @@ M1:
 - [ ] The calendar opens on three days starting today, on an hour grid (#11).
 - [ ] Day, 3 days and week can be chosen with a button or by pinching, and turning the phone sideways shows the week (#56).
 - [ ] A meal can be created from a name, a day and a time; eating lasts 30 minutes by default (#11).
-- [ ] A meal always has at least one named dish, saved with it in one transaction (SQL test, #11).
+- [x] A meal always has at least one named dish, saved with it in one transaction (SQL test, #11).
 - [ ] Meals may overlap and may be added in the past (#11).
-- [ ] RLS: members see and change only their household's meals (SQL test with two users, #11).
+- [x] RLS: members see and change only their household's meals (SQL test with two users, #11).
 - [ ] A dish without a source shows as "needs cooking" (#53).
 - [ ] A meal has cooking exactly when one of its dishes is cooked for it; cooking is on the same day and ends no later than eating starts (SQL test, #53).
 - [ ] The fixed point stays in place when a duration changes or the cooking is removed (#53).
@@ -76,7 +76,7 @@ M11:
 - States: [meal-lifecycle.md](../domain/meal-lifecycle.md).
 
 ## API
-Reads are direct, under RLS. A meal and its dishes are written by RPC `save_meal(payload)`, so they always agree; RPC `copy_week(household_id, from_week, to_week)`. M11: `POST /api/plans/generate` → proposal; a Postgres function saves the confirmed plan.
+Reads are direct, under RLS. A meal and its dishes are written only by RPC `save_meal(payload)`, so they always agree. The payload is `{id, household_id, date, eats_at, eat_minutes?, dishes: [{name}]}`; the app generates `id`, the order of `dishes` is their position, and saving a known `id` replaces that meal, so a retry is harmless. It refuses with `meal_without_dish`, `dish_without_name`, `not_a_household_member` or `meal_in_another_household`. RPC `copy_week(household_id, from_week, to_week)`. M11: `POST /api/plans/generate` → proposal; a Postgres function saves the confirmed plan.
 
 ## AI usage
 `week-plan` (M11). Input: diet profile, targets, recipe candidates, stock summary when tracked; output: prep sessions and meals with reasons.
